@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Farm RPG – Thế Giới 2.5D (HD-2D Interactive World)</title>
+  <link rel="stylesheet" href="./world25d/style.css" />
+</head>
+<body>
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <div style="font-size:48px">🌾</div>
+    <h2 style="margin:0;color:#f1c40f;letter-spacing:1px">WORD FARM 2.5D WORLD</h2>
+    <div id="loading-msg" style="font-size:13px;color:#cbd5e1">
+      Đang nạp bộ 10 Sprite từ thư mục <code>./Model/</code> &amp; dựng đảo nông trại 3D...
+    </div>
+  </div>
+
+  <!-- WEBGL 2.5D CANVAS -->
+  <div id="canvas-container"></div>
+
+  <!-- FLOATING 3D WORLD LABELS & PROMPTS -->
+  <div id="world-labels"></div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-banner">Chào mừng tới Thế Giới 2.5D Word Farm!</div>
+
+  <!-- TOP HUD -->
+  <header class="hud-top">
+    <div class="hud-card hero-badge">
+      <div class="hero-avatar-box">
+        <img id="hud-hero-avatar" src="./Model/south.png" alt="Hero Avatar" />
+      </div>
+      <div class="hero-stats">
+        <h1>
+          <span>Word Farm 2.5D</span>
+          <span class="badge-pill" id="hud-level">Lv.1</span>
+          <span class="badge-pill" style="background:#8e44ad" id="hud-role-name">Nông Dân (8 Hướng)</span>
+        </h1>
+        <div class="stat-pills">
+          <span class="stat-pill">🪙 <b id="hud-gold" style="color:#f1c40f">320</b> Vàng</span>
+          <span class="stat-pill">⭐ <span id="hud-exp">0/100 EXP</span></span>
+          <span class="stat-pill">📖 Từ đã chém: <b id="hud-words" style="color:#55efc4">0</b></span>
+          <button type="button" class="hud-btn accent" onclick="WordFarm25D.teleport('cave')" style="padding:2px 9px;font-size:11px">
+            ⚔️ Đấu Trường Hang Động
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-card world-toolbar">
+      <button class="hud-btn active" id="btn-cam-hd2d" onclick="WordFarm25D.setCameraPreset('hd2d')">🎬 HD-2D</button>
+      <button class="hud-btn" id="btn-cam-iso" onclick="WordFarm25D.setCameraPreset('iso')">📐 Isometric</button>
+      <button class="hud-btn" id="btn-cam-close" onclick="WordFarm25D.setCameraPreset('close')">🔍 Cận Cảnh</button>
+      <button class="hud-btn" onclick="WordFarm25D.rotateCam(0.55)" title="Phím Q">⟲ Xoay [Q]</button>
+      <button class="hud-btn" onclick="WordFarm25D.rotateCam(-0.55)" title="Phím R">⟳ Xoay [R]</button>
+      <button class="hud-btn active" id="btn-light-day" onclick="WordFarm25D.setLighting('day')">☀️ Ngày</button>
+      <button class="hud-btn" id="btn-light-sunset" onclick="WordFarm25D.setLighting('sunset')">🌅 Hoàng Hôn</button>
+      <button class="hud-btn" id="btn-light-night" onclick="WordFarm25D.setLighting('night')">🌙 Đêm</button>
+      <button class="hud-btn" id="btn-audio-toggle" onclick="WordFarm25D.toggleSound()">🔊 Âm Thanh</button>
+    </div>
+  </header>
+
+  <!-- BOTTOM LEFT: ./Model/ 10 SPRITES LIVE COMPASS & INSPECTOR -->
+  <aside class="hud-card sprite-inspector">
+    <div class="inspector-title">
+      <span>🧭 LA BÀN SPRITE 8 HƯỚNG</span>
+      <code id="active-sprite-filename" style="color:#55efc4;font-size:11px">Model/south.png</code>
+    </div>
+    <div class="compass-wrap" id="compass-grid"></div>
+    <div class="extra-models-row">
+      <div class="extra-chip" id="chip-south2" onclick="WordFarm25D.toggleSheathe()" title="Phím F: Đổi giữa south.png và south 2.png">
+        <img id="chip-img-south2" src="./Model/south%202.png" alt="south 2" />
+        <div>
+          <div style="color:#f1c40f">south 2.png</div>
+          <div style="font-size:9px;color:#94a3b8">[F] Cất/Cầm Đinh Ba</div>
+        </div>
+      </div>
+      <div class="extra-chip" id="chip-ranger" onclick="WordFarm25D.togglePlayRanger()" title="Nhập vai Xạ Thủ từ Model/image.png">
+        <img id="chip-img-ranger" src="./Model/image.png" alt="Ranger" />
+        <div>
+          <div style="color:#55efc4">image.png</div>
+          <div style="font-size:9px;color:#94a3b8">Nhập Vai Xạ Thủ</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM CENTER: HOTBAR & CONTROLS HINT -->
+  <section class="hotbar-dock">
+    <div class="controls-hint">
+      <kbd>WASD</kbd> / <kbd>Click Đất</kbd> Di chuyển •
+      <kbd>Shift</kbd> Chạy •
+      <kbd>Space</kbd> Nhảy 3D •
+      <kbd>E</kbd> Tương tác •
+      <kbd>Chuột Phải</kbd> Xoay 360° •
+      <kbd>Lăn Chuột</kbd> Zoom
+    </div>
+    <div class="hotbar-slots" id="hotbar-slots"></div>
+  </section>
+
+  <!-- BOTTOM RIGHT: LIVE MINIMAP & FAST TELEPORT -->
+  <aside class="hud-card minimap-dock">
+    <div style="font-size:11px;font-weight:800;color:#f1c40f;margin-bottom:5px;display:flex;justify-content:space-between">
+      <span>🗺️ BẢN ĐỒ ĐẢO 2.5D</span>
+      <span style="color:#82e0aa">Dịch Chuyển</span>
+    </div>
+    <canvas id="minimap-canvas" width="200" height="140"></canvas>
+    <div class="teleport-row">
+      <button class="tp-btn" onclick="WordFarm25D.teleport('farm')">🌾 Ruộng 12 Ô</button>
+      <button class="tp-btn" onclick="WordFarm25D.teleport('market')">🏪 Chợ Quê</button>
+      <button class="tp-btn" onclick="WordFarm25D.teleport('bridge')">🌉 Cầu Hồ Sen</button>
+      <button class="tp-btn" onclick="WordFarm25D.teleport('cave')">👑 Hang Động</button>
+    </div>
+  </aside>
+
+  <!-- MODAL 1: CHỢ QUÊ NÔNG SẢN (US-04..US-07) -->
+  <div class="modal-backdrop" id="modal-market">
+    <div class="rpg-modal">
+      <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
+      <h2>🏪 Chợ Quê Nông Sản 2.5D</h2>
+      <div style="font-size:13px;color:#5c4b37">
+        Mua hạt giống gieo trồng trên 12 ô đất 3D hoặc bán nông sản thu hoạch lấy Vàng!
+      </div>
+      <div class="shop-grid" id="market-items-container"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BẮT SÂU QUIZ TIẾNG ANH (US-08) -->
+  <div class="modal-backdrop" id="modal-pest">
+    <div class="rpg-modal" style="max-width:460px;text-align:center">
+      <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
+      <h2 style="justify-content:center;color:#c0392b">🐛 Bắt Sâu Bệnh Cứu Nông Sản!</h2>
+      <p style="font-size:13px;margin:4px 0 10px">
+        Chọn đúng nghĩa tiếng Việt của từ vựng nông trại dưới đây để diệt sâu trên ô đất:
+      </p>
+      <div id="pest-word-title" style="background:#281609;color:#f1c40f;font-size:26px;font-weight:900;letter-spacing:3px;padding:10px;border-radius:8px">
+        TOMATO
+      </div>
+      <div class="quiz-options" id="pest-quiz-options"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ĐẤU TỪ VỰNG 2.5D WORD SLASH (US-13..US-14) -->
+  <div class="modal-backdrop" id="modal-combat">
+    <div class="rpg-modal" style="max-width:540px;text-align:center">
+      <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
+      <h2 id="combat-mon-title" style="justify-content:center">⚔️ Đấu Từ Vựng 2.5D</h2>
+      <div id="combat-word-clue" style="background:#f3dfb6;border:2px solid #b89b67;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700">
+        Gợi ý từ vựng
+      </div>
+      <div style="margin-top:8px">
+        <button class="rpg-action-btn" onclick="WordFarm25D.speakCurrentChallenge()">🔊 Nghe Phát Âm Chuẩn (US-20)</button>
+      </div>
+      <div class="word-slots" id="combat-word-slots"></div>
+      <div class="letter-bank" id="combat-letter-bank"></div>
+      <div style="font-size:11px;color:#6b5842;margin-top:12px">
+        Mẹo: Bạn có thể bấm phím <b>A–Z</b> trên bàn phím, <b>Backspace</b> hoặc click vào ô chữ để rút lại!
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: HỘI THOẠI XẠ THỦ (Model/image.png) -->
+  <div class="modal-backdrop" id="modal-ranger">
+    <div class="rpg-modal" style="max-width:480px">
+      <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
+      <h2>🏹 Xạ Thủ Rừng Xanh (<code>Model/image.png</code>)</h2>
+      <p style="font-size:13px;line-height:1.55">
+        "Chào Nông Dân! Lũ quái vật nông sản đột biến đang tụ tập quanh Cổng Hang Động phía Đông Bắc. Cậu muốn tôi đi theo bắn tên yểm trợ (+1 sát thương từ vựng) hay muốn trực tiếp điều khiển tôi?"
+      </p>
+      <div id="ranger-status-desc" style="background:#efe0bc;padding:8px 10px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:12px"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="rpg-action-btn" onclick="WordFarm25D.toggleRangerFollow()">🤝 Bật / Tắt Hộ Tống Theo Sau</button>
+        <button class="rpg-action-btn gold" onclick="WordFarm25D.togglePlayRanger(); WordFarm25D.closeModals()">🏹 Đổi Sang Điều Khiển Xạ Thủ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THREE.JS (LOCAL OFFLINE BUNDLE + CDN FALLBACK) -->
+  <script src="./world25d/vendor/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+
+  <!-- WORD FARM 2.5D MODULES -->
+  <script src="./world25d/assets-fallback.js"></script>
+  <script src="./world25d/textures.js"></script>
+  <script src="./world25d/world-builder.js"></script>
+  <script src="./world25d/game-25d.js"></script>
+</body>
+</html>

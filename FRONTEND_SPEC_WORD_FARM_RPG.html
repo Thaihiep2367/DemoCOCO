@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frontend Spec — React Game Portal &amp; Word Farm 2.5D (world25d)</title>
+  <style>
+    /* =========================================================================
+       SPEC DOCUMENT DESIGN SYSTEM
+       ========================================================================= */
+    :root {
+      --gold: #f1c40f;
+      --gold-dark: #b7950b;
+      --gold-glow: rgba(241, 196, 15, 0.24);
+      --green: #27ae60;
+      --green-dark: #1e8449;
+      --red-damage: #ff4757;
+      --blue-mana: #3498db;
+      --purple-magic: #9b59b6;
+      --dark-bg: #0c100c;
+
+      --bg-page: #0b0f0c;
+      --bg-surface: #121814;
+      --bg-elevated: #18211b;
+      --bg-code: #090d0a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(39, 174, 96, 0.4);
+      --text-primary: #ecf0f1;
+      --text-secondary: #a9b7ae;
+      --text-muted: #76887c;
+
+      --sidebar-w: 276px;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .spec-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sidebar-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #0b0f0c;
+      background: var(--gold);
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      margin-bottom: 0.5rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.3;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .sidebar-nav {
+      padding: 0.75rem 0.75rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .nav-group-label {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      padding: 0.75rem 0.6rem 0.25rem;
+    }
+
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar-nav a:hover,
+    .sidebar-nav a.active {
+      background: rgba(39, 174, 96, 0.16);
+      color: var(--gold);
+    }
+
+    .sidebar-nav a .num {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--green);
+      min-width: 1.35rem;
+    }
+
+    /* ================= MAIN ================= */
+    .spec-main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      max-width: 1120px;
+      padding: 2.25rem 2.75rem 5rem;
+    }
+
+    .spec-hero {
+      background: linear-gradient(135deg, rgba(39, 174, 96, 0.2), rgba(52, 152, 219, 0.1) 55%, rgba(12, 16, 12, 0.92));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 2rem 2.25rem;
+      margin-bottom: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spec-hero::after {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, var(--gold-glow), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 0.45rem;
+    }
+
+    .spec-hero h2 {
+      font-size: 1.95rem;
+      font-weight: 800;
+      line-height: 1.22;
+      margin-bottom: 0.7rem;
+      color: #fff;
+    }
+
+    .spec-hero .lead {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      max-width: 820px;
+      margin-bottom: 1.2rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .meta-card {
+      background: rgba(11, 15, 12, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+    }
+
+    .meta-card .label {
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .meta-card .value {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 0.15rem;
+    }
+
+    .meta-card .value a {
+      color: #5dade2;
+      text-decoration: none;
+    }
+
+    .meta-card .value a:hover { text-decoration: underline; }
+
+    /* Sections */
+    section.spec-section {
+      margin-bottom: 3rem;
+      scroll-margin-top: 1.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 2px solid var(--border-strong);
+      margin-bottom: 1.25rem;
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 8px;
+      background: var(--green);
+      color: #081009;
+      font-weight: 800;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .section-header h3 {
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    h4.sub-heading {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 1.45rem 0 0.65rem;
+    }
+
+    p { margin-bottom: 0.85rem; color: var(--text-secondary); }
+    ul, ol { margin: 0.5rem 0 1rem 1.4rem; color: var(--text-secondary); }
+    li { margin-bottom: 0.35rem; }
+    strong { color: var(--text-primary); }
+
+    code {
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: 0.85em;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--gold);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+    }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--green);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    pre code {
+      background: transparent;
+      color: #dce7df;
+      padding: 0;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      margin: 1rem 0 1.25rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .callout.info    { border-left: 4px solid var(--blue-mana); background: rgba(52, 152, 219, 0.09); }
+    .callout.warn    { border-left: 4px solid var(--gold);      background: rgba(241, 196, 15, 0.08); }
+    .callout.success { border-left: 4px solid var(--green);     background: rgba(39, 174, 96, 0.09); }
+    .callout.danger  { border-left: 4px solid var(--red-damage);background: rgba(255, 71, 87, 0.09); }
+
+    .callout-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #fff;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin: 0.85rem 0 1.35rem;
+      background: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+
+    thead th {
+      background: var(--bg-elevated);
+      color: var(--gold);
+      text-align: left;
+      padding: 0.72rem 0.9rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 0.66rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-green  { background: rgba(39, 174, 96, 0.2);  color: #58d68d; border: 1px solid rgba(39, 174, 96, 0.4); }
+    .badge-gold   { background: rgba(241, 196, 15, 0.18);color: var(--gold); border: 1px solid rgba(241, 196, 15, 0.4); }
+    .badge-red    { background: rgba(255, 71, 87, 0.18); color: #ff6b81; border: 1px solid rgba(255, 71, 87, 0.4); }
+    .badge-blue   { background: rgba(52, 152, 219, 0.2); color: #5dade2; border: 1px solid rgba(52, 152, 219, 0.4); }
+    .badge-purple { background: rgba(155, 89, 182, 0.2); color: #bb8fce; border: 1px solid rgba(155, 89, 182, 0.4); }
+
+    /* ================= INTERACTIVE WIREFRAME MOCKUP ================= */
+    .wireframe-shell {
+      background: #f4f6f8;
+      color: #222;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid var(--gold-dark);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      margin: 1.25rem 0 1.5rem;
+      font-size: 0.8rem;
+    }
+
+    .wf-navbar {
+      background: #212529;
+      color: #fff;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .wf-brand { font-weight: 800; color: #7fdbff; font-size: 0.96rem; }
+
+    .wf-nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .wf-nav-links span {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 0.22rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      color: #f1f3f5;
+    }
+
+    .wf-lang {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.72rem;
+    }
+
+    .wf-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .wf-main-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .wf-col-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .wf-game-canvas {
+      background: #0c100c;
+      border-radius: 16px;
+      overflow: hidden;
+      color: #fff;
+      position: relative;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      border: 2px solid var(--green);
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .wf-game-canvas:fullscreen {
+      border-radius: 0;
+      border: none;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .wf-splash {
+      flex: 1;
+      background: linear-gradient(135deg, #87CEEB, #98FB98, #FFFFE0);
+      color: #222;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .wf-splash h4 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #1c2833;
+      margin-bottom: 0.4rem;
+    }
+
+    .wf-splash p {
+      font-size: 0.78rem;
+      color: #34495e;
+      margin-bottom: 0.85rem;
+      max-width: 360px;
+    }
+
+    .wf-play-btn {
+      padding: 0.55rem 1.3rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fff;
+      background: #222;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s;
+    }
+
+    .wf-play-btn:hover { background: #333; transform: translateY(-1px); }
+
+    .wf-avatar-circle {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: #1b2a1e;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.7rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .wf-running {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at 50% 45%, #1e4d2b, #0e1e14 70%);
+      padding: 0.85rem;
+      position: relative;
+    }
+
+    .wf-running-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .wf-pill {
+      background: rgba(10, 16, 12, 0.75);
+      border: 1px solid rgba(241, 196, 15, 0.45);
+      color: #ecf0f1;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+    }
+
+    .wf-3d-center {
+      text-align: center;
+      padding: 1.5rem 0.5rem;
+    }
+
+    .wf-3d-center .tag {
+      display: inline-block;
+      background: rgba(241, 196, 15, 0.16);
+      border: 1px dashed var(--gold);
+      color: var(--gold);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+
+    .wf-fs-btn {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(20, 28, 20, 0.92);
+      color: #fff;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+    }
+
+    .wf-fs-btn:hover { background: var(--green-dark); }
+
+    .wf-exit-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(255, 71, 87, 0.2);
+      color: #ffb3ba;
+      border: 1px solid rgba(255, 71, 87, 0.5);
+      border-radius: 999px;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wf-title-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      border: 1px solid #dee2e6;
+    }
+
+    .wf-title-box h5 { font-size: 0.95rem; color: #212529; margin-bottom: 0.25rem; }
+    .wf-title-box p  { font-size: 0.74rem; color: #555; margin: 0; }
+
+    .wf-sidebar { display: flex; flex-direction: column; gap: 0.55rem; }
+
+    .wf-side-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #dee2e6;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .wf-side-thumb {
+      height: 54px;
+      background: linear-gradient(90deg, #1e8449, #2c3e50);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.73rem;
+    }
+
+    .wf-side-info { padding: 0.42rem 0.65rem; font-weight: 600; color: #333; font-size: 0.73rem; }
+
+    .wf-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+    .wf-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; }
+
+    .wf-mini-card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 0.48rem;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #333;
+      position: relative;
+    }
+
+    .wf-hot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #e74c3c;
+      color: #fff;
+      font-size: 0.58rem;
+      padding: 0.08rem 0.3rem;
+      border-radius: 4px;
+    }
+
+    .wf-footer {
+      background: #212529;
+      color: #adb5bd;
+      text-align: center;
+      padding: 0.6rem;
+      font-size: 0.72rem;
+    }
+
+    /* ================= COMPONENT CARDS ================= */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+
+    .comp-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--green);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+    }
+
+    .comp-card h5 {
+      font-size: 0.95rem;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .comp-card p { font-size: 0.84rem; margin-bottom: 0.5rem; }
+    .comp-card ul { font-size: 0.82rem; margin-bottom: 0; }
+
+    /* ================= CHECKLIST ================= */
+    .qa-progress-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      background: #1d2620;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+      transition: width 0.25s ease;
+    }
+
+    .qa-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    /* ================= RESPONSIVE & PRINT ================= */
+    @media (max-width: 980px) {
+      .spec-sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      body { flex-direction: column; }
+      .spec-main { margin-left: 0; padding: 1.5rem 1.25rem 3.5rem; }
+      .wf-main-row { grid-template-columns: 1fr; }
+      .wf-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .wf-grid-6 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media print {
+      .spec-sidebar { display: none; }
+      .spec-main { margin-left: 0; max-width: 100%; padding: 0; }
+      html, body { background: #fff; color: #111; }
+      .spec-hero, .callout, .comp-card, .table-wrap, pre { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       SIDEBAR TABLE OF CONTENTS
+       ===================================================================== -->
+  <aside class="spec-sidebar" aria-label="Mục lục tài liệu">
+    <div class="sidebar-brand">
+      <span class="sidebar-badge">React Portal + world25d</span>
+      <h1>Word Farm 2.5D</h1>
+      <p>Frontend Specification (React.js)<br/>Khung narutovsbleach.com + Fullscreen</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">Kiến trúc Khung Web</div>
+      <a href="#sec-1"><span class="num">01</span> Tổng quan &amp; Mục tiêu</a>
+      <a href="#sec-2"><span class="num">02</span> Khung Portal (narutovsbleach)</a>
+      <a href="#sec-3"><span class="num">03</span> Cấu trúc Thư mục React</a>
+
+      <div class="nav-group-label">Container Game world25d</div>
+      <a href="#sec-4"><span class="num">04</span> Giải phẫu Game world25d</a>
+      <a href="#sec-5"><span class="num">05</span> Kiến trúc Container &amp; Fullscreen</a>
+      <a href="#sec-6"><span class="num">06</span> Đặc tả Code React (Components)</a>
+
+      <div class="nav-group-label">CSS, Điều khiển &amp; Kiểm thử</div>
+      <a href="#sec-7"><span class="num">07</span> Responsive, CSS &amp; Phím tắt</a>
+      <a href="#sec-8"><span class="num">08</span> Checklist Nghiệm thu</a>
+    </nav>
+  </aside>
+
+  <!-- =====================================================================
+       MAIN CONTENT
+       ===================================================================== -->
+  <main class="spec-main">
+
+    <!-- HERO -->
+    <header class="spec-hero">
+      <div class="hero-eyebrow">Frontend Technical Specification • React.js Portal • Three.js 2.5D Container</div>
+      <h2>Đặc tả FrontEnd: Cổng Web Game React chứa Word Farm 2.5D (<code>world25d</code>)</h2>
+      <p class="lead">
+        Tài liệu đặc tả xây dựng khung trang web bằng <strong>React.js</strong> dựa trên bố cục cổng web-game
+        <a href="https://www.narutovsbleach.com/vi/naruto-vs-bleach-3-6" target="_blank" rel="noopener" style="color:#5dade2;">narutovsbleach.com</a>,
+        tích hợp trực tiếp <strong>1 container trung tâm chứa game <code>world25d</code></strong> (Three.js HD-2D + 10 Sprite <code>./Model/</code>)
+        cùng nút <strong>Show Fullscreen</strong> (toàn màn hình) tự động co giãn WebGL canvas mượt mà.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-card">
+          <div class="label">Framework Web</div>
+          <div class="value">React 18+ (Vite)</div>
+        </div>
+        <div class="meta-card">
+          <div class="label">Khung trang tham chiếu</div>
+          <div class="value"><a href="https://www.narutovsbleach.com/vi/naruto-vs-bleach-3-6" target="_blank" rel="noopener">narutovsbleach.com/vi/3-6</a></div>
+        </div>
+        <div class="meta-card">
+          <div class="label">Engine Game bên trong</div>
+          <div class="value"><code>world25d/</code> (Three.js r128)</div>
+        </div>
+        <div class="meta-card">
+          <div class="label">Chức năng trọng tâm</div>
+          <div class="value">Splash → Game Container + Fullscreen API</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         SECTION 1: OVERVIEW
+         =================================================================== -->
+    <section id="sec-1" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">1</span>
+        <h3>Tổng quan &amp; Yêu cầu Cốt lõi</h3>
+      </div>
+
+      <p>
+        Hệ thống gồm hai lớp tách biệt rõ ràng để vừa đạt giao diện cổng game chuyên nghiệp như trang mẫu,
+        vừa giữ nguyên toàn bộ hiệu năng và đồ họa 3D/2.5D của thư mục <code>world25d/</code>:
+      </p>
+
+      <ol>
+        <li><strong>Lớp Khung Portal (React.js):</strong> Tái tạo trọn vẹn cấu trúc <code>narutovsbleach.com</code> gồm <code>TopNavbar</code> cố định trên cùng, lưới chính 2 cột (<code>col-md-8</code> + <code>col-md-4</code> sticky sidebar), khu vực thẻ nổi bật 4 cột, lưới 6 cột giới thiệu sprite/quái vật, Accordion hướng dẫn và Footer. <strong>Loại bỏ hoàn toàn quảng cáo (AdSense)</strong>.</li>
+        <li><strong>Lớp Container Game (<code>&lt;World25DContainer /&gt;</code>):</strong> Nằm gọn trong khối <code>#gameCanvas.game-canvas</code> của cột trái <code>col-md-8</code>. Ban đầu hiển thị màn hình chờ (<code>PlaySplashOverlay</code> với nút <strong>▶ CHƠI TRÒ CHƠI</strong>); khi bấm chơi sẽ nạp game <code>world25d</code> (<code>Word_Farm_25D.html</code>) vào container và hiển thị nút <strong>⛶ Toàn Màn Hình (Fullscreen)</strong> ở góc dưới phải.</li>
+        <li><strong>Đồng bộ Fullscreen API &amp; WebGL Resize:</strong> Khi người dùng bấm nút Fullscreen (hoặc nhấn <code>ESC</code> để thoát), container mở rộng full 100% màn hình, đồng thời kích hoạt sự kiện <code>resize</code> để <code>THREE.PerspectiveCamera</code> và <code>THREE.WebGLRenderer</code> trong <code>world25d/game-25d.js</code> tự cập nhật tỷ lệ khung hình mà không bị méo hay vỡ nét.</li>
+      </ol>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 2: PORTAL FRAME (NARUTOVSBLEACH.COM)
+         =================================================================== -->
+    <section id="sec-2" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">2</span>
+        <h3>Khung Bố cục Trang Web theo mẫu <code>narutovsbleach.com</code></h3>
+      </div>
+
+      <p>
+        Dưới đây là bản mô phỏng Wireframe tương tác trực tiếp của khung trang React. Bạn có thể bấm thử nút
+        <strong>▶ CHƠI TRÒ CHƠI</strong> và nút <strong>⛶ Toàn Màn Hình</strong> ngay trong khung mô phỏng bên dưới để kiểm tra trải nghiệm luồng chính:
+      </p>
+
+      <!-- INTERACTIVE WIREFRAME -->
+      <div class="wireframe-shell">
+        <div class="wf-navbar">
+          <div class="wf-brand">🌾 Word Farm 2.5D</div>
+          <div class="wf-nav-links">
+            <span>Thế Giới 2.5D</span>
+            <span>Ruộng 12 Ô</span>
+            <span>Chợ Quê</span>
+            <span>Hang Động Boss</span>
+          </div>
+          <div class="wf-lang">🇻🇳 Tiếng Việt ▾</div>
+        </div>
+
+        <div class="wf-body">
+          <div class="wf-main-row">
+            <!-- col-md-8 -->
+            <div class="wf-col-left">
+              <div id="demoGameCanvas" class="wf-game-canvas">
+                <!-- State 1: Splash -->
+                <div id="demoSplash" class="wf-splash">
+                  <div>
+                    <h4>Word Farm RPG — Thế Giới 2.5D</h4>
+                    <p>Khám phá đảo nông trại HD-2D xây dựng bằng Three.js, điều khiển nhân vật 8 hướng, trồng 12 ô đất, bắt sâu giải đố và đấu từ vựng tại Hang Động!</p>
+                    <button type="button" class="wf-play-btn" onclick="demoStartGame()">▶ CHƠI TRÒ CHƠI</button>
+                  </div>
+                  <div class="wf-avatar-circle">
+                    <div>🌾 Hero</div>
+                    <div style="font-size:0.62rem;color:#cbd5e1;">Model/south.png</div>
+                  </div>
+                </div>
+
+                <!-- State 2: Active world25d Container -->
+                <div id="demoRunning" class="wf-running">
+                  <div class="wf-running-hud">
+                    <span class="wf-pill">🪙 320 Vàng • Lv.1 Nông Dân (8 Hướng)</span>
+                    <span class="wf-pill">🎬 HD-2D | 📐 Iso | ☀️ Ngày / 🌅 Hoàng Hôn / 🌙 Đêm</span>
+                  </div>
+                  <div class="wf-3d-center">
+                    <div class="tag">🎮 CONTAINER CHỨA GAME <code>world25d</code> (WebGL Three.js 100% × 100%)</div>
+                    <div style="font-size:0.72rem; color:#cbd5e1; margin-top:0.5rem;">
+                      WASD di chuyển • Shift chạy • Space nhảy 3D • E tương tác • Q/R xoay camera • F cầm/cất đinh ba
+                    </div>
+                  </div>
+                  <div class="wf-running-hud" style="justify-content:center;">
+                    <span class="wf-pill">🧭 La bàn 8 hướng | 🎒 Hotbar 12 ô | 🗺️ Minimap Dịch chuyển</span>
+                  </div>
+
+                  <button type="button" class="wf-exit-btn" onclick="demoStopGame()">✕ Đóng Game</button>
+                  <button type="button" id="demoFsBtn" class="wf-fs-btn" onclick="demoToggleFullscreen()">⛶ Toàn Màn Hình</button>
+                </div>
+              </div>
+
+              <div class="wf-title-box">
+                <h5>&lt;h1 class="display-4"&gt; Word Farm 2.5D | Game Nông Trại RPG Học Từ Vựng HD-2D</h5>
+                <p>&lt;p class="lead"&gt; Điều khiển Nông Dân 8 hướng hoặc nhập vai Xạ Thủ trên đảo 3D, canh tác 12 ô ruộng, giao thương Chợ Quê và chém quái vật bằng từ vựng tiếng Anh.</p>
+              </div>
+            </div>
+
+            <!-- col-md-4 Sticky Sidebar -->
+            <div class="wf-sidebar">
+              <div style="font-weight:700; font-size:0.7rem; color:#555; text-transform:uppercase;">.right-sidebar (col-md-4, sticky top: 76px)</div>
+              <div class="wf-side-card">
+                <div class="wf-side-thumb">🌾 Dịch chuyển: Ruộng 12 Ô</div>
+                <div class="wf-side-info">Gieo hạt, tưới nước &amp; bắt sâu Quiz</div>
+              </div>
+              <div class="wf-side-card">
+                <div class="wf-side-thumb">🏪 Dịch chuyển: Chợ Quê</div>
+                <div class="wf-side-info">Mua hạt giống &amp; bán nông sản</div>
+              </div>
+              <div class="wf-side-card">
+                <div class="wf-side-thumb">👑 Dịch chuyển: Hang Động</div>
+                <div class="wf-side-info">Đấu từ vựng 2.5D Word Slash</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-col Featured Row -->
+          <div>
+            <div style="font-weight:800; font-size:0.8rem; color:#212529; margin-bottom:0.4rem;">
+              Khu vực 4 cột (<code>.col-md-3</code>) — Tính năng nổi bật của Thế Giới 2.5D <span style="background:#e74c3c; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.64rem;">Nóng</span>
+            </div>
+            <div class="wf-grid-4">
+              <div class="wf-mini-card"><span class="wf-hot">HD-2D</span>Đảo 3D Three.js</div>
+              <div class="wf-mini-card"><span class="wf-hot">10 Sprites</span>La Bàn 8 Hướng</div>
+              <div class="wf-mini-card"><span class="wf-hot">Quiz</span>Bắt Sâu &amp; Word Slash</div>
+              <div class="wf-mini-card"><span class="wf-hot">NPC</span>Hộ Tống Xạ Thủ</div>
+            </div>
+          </div>
+
+          <!-- 6-col Popular / Gallery Grid -->
+          <div>
+            <div style="font-weight:800; font-size:0.8rem; color:#212529; margin-bottom:0.4rem;">
+              Lưới 6 cột (<code>.row-cols-2 .row-cols-md-3 .row-cols-lg-6</code>) — Thư viện 10 Sprite <code>./Model/</code> &amp; Địa danh
+            </div>
+            <div class="wf-grid-6">
+              <div class="wf-mini-card">south.png</div>
+              <div class="wf-mini-card">north.png</div>
+              <div class="wf-mini-card">east.png</div>
+              <div class="wf-mini-card">west.png</div>
+              <div class="wf-mini-card">south 2.png</div>
+              <div class="wf-mini-card">image.png (Xạ Thủ)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wf-footer">
+          &lt;footer class="bg-dark text-white py-3"&gt; © 2026 Word Farm 2.5D RPG — React Portal • Privacy Policy
+        </div>
+      </div>
+
+      <h4 class="sub-heading">2.1 Bảng ánh xạ Cấu trúc trang mẫu sang React Components</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Vùng trên trang mẫu (<code>narutovsbleach.com</code>)</th>
+              <th>Class gốc của mẫu</th>
+              <th>React Component</th>
+              <th>Chức năng trong Word Farm 2.5D</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Thanh điều hướng cố định</td>
+              <td><code>nav.navbar.fixed-top.bg-dark</code></td>
+              <td><code>&lt;TopNavbar /&gt;</code></td>
+              <td>Logo thương hiệu (<code>#7fdbff</code>), menu nhảy nhanh khu vực đảo, dropdown ngôn ngữ VI / EN.</td>
+            </tr>
+            <tr>
+              <td>Container chính 2 cột</td>
+              <td><code>.container.game-container</code> (<code>max-width: 1200px</code>)</td>
+              <td><code>&lt;GamePortalLayout /&gt;</code></td>
+              <td>Chia <code>col-md-8</code> (trái) và <code>col-md-4</code> (phải). <strong>Bỏ khối quảng cáo AdSense</strong> phía trên.</td>
+            </tr>
+            <tr>
+              <td>Khung chạy Game &amp; Nút Fullscreen</td>
+              <td><code>#gameCanvas.game-canvas</code>, <code>#playButton.play-button-container</code>, <code>.fullscreen-btn</code></td>
+              <td><code>&lt;GameCanvasFrame /&gt;</code> + <code>&lt;World25DContainer /&gt;</code></td>
+              <td>Cao <code>700px</code> (≥1200px), <code>500px</code> (768–1199px), <code>300px</code> (≤767px). Bấm <strong>CHƠI TRÒ CHƠI</strong> sẽ nạp game <code>world25d</code> và bật nút <strong>Show Fullscreen</strong>.</td>
+            </tr>
+            <tr>
+              <td>Tiêu đề &amp; Mô tả game</td>
+              <td><code>.game-title-section</code> (<code>h1.display-4</code>, <code>p.lead</code>)</td>
+              <td><code>&lt;GameTitleSection /&gt;</code></td>
+              <td>Hiển thị tiêu đề SEO, mô tả cốt truyện 2.5D, thanh phím tắt nhanh.</td>
+            </tr>
+            <tr>
+              <td>Sidebar cuộn dính bên phải</td>
+              <td><code>.right-sidebar</code> (<code>sticky; top: 76px</code>) + <code>.game-list</code></td>
+              <td><code>&lt;StickySidebar /&gt;</code></td>
+              <td>Danh sách thẻ <code>.game-item</code> (tỷ lệ 16:9) cho phép gửi lệnh dịch chuyển nhanh (<code>farm</code>, <code>market</code>, <code>bridge</code>, <code>cave</code>) hoặc đổi ánh sáng vào game đang chạy.</td>
+            </tr>
+            <tr>
+              <td>Hàng nổi bật 4 cột</td>
+              <td><code>.col-md-3.col-12</code> + <code>.hot-tag</code></td>
+              <td><code>&lt;FeaturedSystemsGrid /&gt;</code></td>
+              <td>4 tính năng chủ chốt của <code>world25d</code> kèm nhãn <code>Nóng</code>.</td>
+            </tr>
+            <tr>
+              <td>Lưới khám phá 6 cột</td>
+              <td><code>.row-cols-2 .row-cols-md-3 .row-cols-lg-6</code></td>
+              <td><code>&lt;ModelGalleryGrid /&gt;</code></td>
+              <td>Trưng bày 10 Sprite trong <code>./Model/</code> và các địa điểm/quái vật của game.</td>
+            </tr>
+            <tr>
+              <td>Hướng dẫn &amp; Footer</td>
+              <td><code>.accordion-item</code> + <code>footer.bg-dark</code></td>
+              <td><code>&lt;GuideAccordion /&gt;</code> &amp; <code>&lt;PortalFooter /&gt;</code></td>
+              <td>Accordion hướng dẫn điều khiển &amp; luật chơi; chân trang bản quyền.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 3: REACT FOLDER STRUCTURE
+         =================================================================== -->
+    <section id="sec-3" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">3</span>
+        <h3>Cấu trúc Thư mục Dự án React</h3>
+      </div>
+
+      <p>
+        Đặt toàn bộ mã nguồn game <code>world25d/</code>, <code>Model/</code> và <code>Word_Farm_25D.html</code> vào thư mục
+        <code>public/</code> của dự án React (Vite) để Vite phục vụ trực tiếp tài nguyên tĩnh (<code>three.min.js</code>, ảnh PNG 8 hướng, CSS riêng của 2.5D) mà không bị bundler làm hỏng biến toàn cục <code>window.THREE</code> và <code>window.WordFarm25D</code>.
+      </p>
+
+      <pre><code>word-farm-portal-react/
+├── public/
+│   ├── Word_Farm_25D.html            # Entry point của game 2.5D (nạp vào container iframe)
+│   ├── Model/                        # 10 file sprite vẽ tay (south, north, east, west, 4 hướng chéo, south 2, image)
+│   └── world25d/                     # Nguyên vẹn thư mục game world25d hiện có
+│       ├── vendor/three.min.js       # Three.js r128 local offline bundle
+│       ├── assets-fallback.js        # Cơ chế fallback đồ họa khi thiếu ảnh
+│       ├── textures.js               # Tạo procedural textures (đất, nước, cỏ, gỗ)
+│       ├── world-builder.js          # Dựng đảo 3D, 12 ô ruộng, chợ quê, cầu hồ sen, hang động
+│       ├── game-25d.js               # Vòng lặp game, điều khiển 8 hướng, 4 modal, API window.WordFarm25D
+│       └── style.css                 # Giao diện HUD, Minimap, Hotbar, La bàn &amp; Modal của 2.5D
+├── src/
+│   ├── css/                          # Kiến trúc 5 File CSS chuẩn cho lớp Portal React
+│   │   ├── tokens.css
+│   │   ├── base.css
+│   │   ├── layout.css                # .game-container, .game-canvas, .right-sidebar, .fullscreen-btn
+│   │   ├── components.css            # .play-button-container, .game-item, .hot-tag, .accordion-item
+│   │   └── main.css                  # @import 4 file trên
+│   ├── hooks/
+│   │   └── useFullscreen.js          # Custom hook xử lý Fullscreen API đa trình duyệt + ESC sync
+│   ├── components/
+│   │   ├── TopNavbar.jsx
+│   │   ├── GamePortalLayout.jsx
+│   │   ├── GameCanvasFrame.jsx       # Khung chứa Splash + World25DContainer + Nút Fullscreen
+│   │   ├── PlaySplashOverlay.jsx
+│   │   ├── World25DContainer.jsx     # Container nạp game world25d &amp; cầu nối postMessage
+│   │   ├── GameTitleSection.jsx
+│   │   ├── StickySidebar.jsx
+│   │   ├── FeaturedSystemsGrid.jsx
+│   │   ├── ModelGalleryGrid.jsx
+│   │   ├── GuideAccordion.jsx
+│   │   └── PortalFooter.jsx
+│   ├── App.jsx
+│   └── main.jsx
+└── package.json</code></pre>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 4: ANATOMY OF WORLD25D GAME
+         =================================================================== -->
+    <section id="sec-4" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">4</span>
+        <h3>Giải phẫu Kỹ thuật Game <code>world25d</code> bên trong Container</h3>
+      </div>
+
+      <p>
+        Trước khi tích hợp vào React, cần nắm rõ cấu trúc thực tế của thư mục <code>d:\Bài Tập Lớn FullStack\Part2_V2\world25d</code>
+        và trang <code>Word_Farm_25D.html</code>:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File / Module</th>
+              <th>Kích thước</th>
+              <th>Vai trò kỹ thuật</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Word_Farm_25D.html</code></td><td>9.7 KB</td><td>Chứa DOM khung HUD (<code>#loading-screen</code>, <code>#canvas-container</code>, <code>#world-labels</code>, <code>.hud-top</code>, <code>.sprite-inspector</code>, <code>.hotbar-dock</code>, <code>.minimap-dock</code>) và 4 Modal RPG (Chợ Quê, Bắt Sâu Quiz, Đấu Từ Vựng Word Slash, Hội thoại Xạ Thủ).</td></tr>
+            <tr><td><code>world25d/vendor/three.min.js</code></td><td>603 KB</td><td>Thư viện Three.js (r128) chạy offline, có CDN fallback nếu không tải được local.</td></tr>
+            <tr><td><code>world25d/assets-fallback.js</code></td><td>32.9 KB</td><td>Dữ liệu fallback pixel-art cho sprite nếu đường dẫn <code>./Model/</code> gặp lỗi tải.</td></tr>
+            <tr><td><code>world25d/textures.js</code></td><td>17.4 KB</td><td>Sinh texture Canvas 2D cho mặt đất, ruộng 12 ô, nước hồ sen, mái chợ quê và đá hang động.</td></tr>
+            <tr><td><code>world25d/world-builder.js</code></td><td>34.3 KB</td><td>Dựng toàn bộ bản đồ đảo 3D, ánh sáng (<code>day</code> / <code>sunset</code> / <code>night</code>), cây cối, 12 ô ruộng, Chợ Quê, Cầu Hồ Sen và Hang Động.</td></tr>
+            <tr><td><code>world25d/game-25d.js</code></td><td>60.7 KB</td><td>Khởi chạy <code>THREE.WebGLRenderer</code> gắn vào <code>#canvas-container</code>, vòng lặp <code>requestAnimationFrame</code>, điều khiển <code>WASD/Shift/Space/E/Q/R/F</code>, chiếu tọa độ nhãn 3D, và xuất API <code>window.WordFarm25D</code>.</td></tr>
+            <tr><td><code>Model/*.png</code> (10 files)</td><td>~24 KB</td><td>8 sprite di chuyển (<code>north</code>, <code>south</code>, <code>east</code>, <code>west</code>, 4 hướng chéo) + <code>south 2.png</code> (cất/cầm đinh ba) + <code>image.png</code> (NPC/Nhân vật Xạ Thủ).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">Phát hiện kỹ thuật quan trọng từ <code>world25d/game-25d.js</code></div>
+        Trong <code>game-25d.js</code>, engine hiện đọc trực tiếp <code>window.innerWidth</code> và <code>window.innerHeight</code> tại:
+        <ul>
+          <li>Khởi tạo <code>THREE.PerspectiveCamera</code> &amp; <code>renderer.setSize(window.innerWidth, window.innerHeight)</code> (dòng 1589–1593).</li>
+          <li>Sự kiện <code>window.addEventListener('resize', ...)</code> (dòng 1256–1259) và tính tọa độ floating labels (dòng 338).</li>
+          <li>Lắng nghe sự kiện bàn phím toàn cục <code>window.addEventListener('keydown', ...)</code> (dòng 1135).</li>
+        </ul>
+        <strong>Hệ quả kiến trúc:</strong> Nếu nhúng trực tiếp DOM vào cùng <code>window</code> với React Portal, <code>renderer.setSize(window.innerWidth, window.innerHeight)</code> sẽ tràn ra ngoài khung <code>col-md-8</code> và CSS của <code>world25d/style.css</code> sẽ xung đột với CSS của Portal.
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 5: CONTAINER ARCHITECTURE & FULLSCREEN MECHANISM
+         =================================================================== -->
+    <section id="sec-5" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">5</span>
+        <h3>Kiến trúc Container chứa <code>world25d</code> &amp; Cơ chế Show Fullscreen</h3>
+      </div>
+
+      <h4 class="sub-heading">5.1 Phương án nhúng chuẩn: Sandboxed Iframe Container (Khuyên dùng — Giống 100% <code>narutovsbleach.com</code>)</h4>
+      <p>
+        Trang mẫu <code>narutovsbleach.com</code> sử dụng chính xác cơ chế: tạo một thẻ <code>&lt;iframe id="gameIframe"&gt;</code> phủ kín
+        <code>position: absolute; inset: 0; width: 100%; height: 100%;</code> bên trong <code>#gameCanvas.game-canvas</code> khi người dùng bấm nút
+        <strong>CHƠI TRÒ CHƠI</strong>. Áp dụng đúng cơ chế này cho <code>world25d</code> mang lại 4 lợi ích tuyệt đối:
+      </p>
+      <ul>
+        <li><strong>Cô lập kích thước Viewport hoàn hảo:</strong> Bên trong iframe, <code>window.innerWidth</code> và <code>window.innerHeight</code> chính bằng kích thước thật của <code>.game-canvas</code>. Khi bấm Fullscreen, trình duyệt tự phát sự kiện <code>resize</code> vào trong iframe → Three.js tự động cập nhật <code>camera.aspect</code> và <code>renderer.setSize</code> chuẩn xác đến từng pixel.</li>
+        <li><strong>Cô lập CSS 100%:</strong> <code>world25d/style.css</code> không làm ảnh hưởng đến Navbar, Sidebar hay Footer của trang React.</li>
+        <li><strong>Cô lập Phím tắt (Keyboard Focus):</strong> Các phím <code>WASD</code>, <code>Space</code> (nhảy 3D), <code>Q/R/F/E</code> chỉ tác động vào game khi iframe đang được focus, không làm cuộn trang Portal ngoài ý muốn.</li>
+        <li><strong>Hỗ trợ giao tiếp hai chiều (<code>postMessage</code>):</strong> Từ <code>StickySidebar</code> hoặc <code>TopNavbar</code> của React, có thể gửi lệnh <code>iframeRef.current.contentWindow.postMessage({ type: 'TELEPORT', target: 'cave' }, '*')</code> để điều khiển trực tiếp <code>window.WordFarm25D</code>.</li>
+      </ul>
+
+      <h4 class="sub-heading">5.2 Luồng hoạt động của nút Show Fullscreen</h4>
+      <ol>
+        <li>Nút <code>.fullscreen-btn</code> đặt tại góc dưới bên phải của <code>.game-canvas</code> (<code>position: absolute; bottom: 16px; right: 16px; z-index: 9999;</code>), chỉ hiển thị sau khi game đã bấm <strong>CHƠI TRÒ CHƠI</strong>.</li>
+        <li><strong>Gọi Fullscreen trên Container cha (<code>containerRef.current.requestFullscreen()</code>):</strong> Thay vì chỉ fullscreen thẻ <code>&lt;iframe&gt;</code>, nên gọi <code>requestFullscreen()</code> trên thẻ <code>div.game-canvas</code> bọc ngoài cả <code>&lt;iframe&gt;</code> lẫn nút <code>.fullscreen-btn</code>. Nhờ đó, nút <strong>Thu nhỏ (Exit Fullscreen)</strong> vẫn nổi rõ ở góc màn hình khi đang chơi toàn màn hình!</li>
+        <li><strong>Đồng bộ trạng thái khi người dùng bấm phím <code>ESC</code>:</strong> Hook <code>useFullscreen</code> lắng nghe <code>fullscreenchange</code> (cùng <code>webkitfullscreenchange</code>) để tự cập nhật lại icon và text của nút từ <em>"Thoát toàn màn hình"</em> về <em>"Toàn màn hình"</em>.</li>
+        <li><strong>Tự động trả Focus bàn phím:</strong> Sau khi vào/thoát Fullscreen, tự động gọi <code>iframeRef.current?.focus()</code> để người chơi tiếp tục bấm <code>WASD / Space</code> ngay lập tức mà không cần click chuột lại.</li>
+      </ol>
+
+      <div class="callout info">
+        <div class="callout-title">Tùy chọn nâng cao (Nếu muốn nhúng trực tiếp không dùng Iframe)</div>
+        Nếu sau này nhóm muốn tách <code>world25d</code> thành Native React Component (không qua iframe), bắt buộc sửa 3 chỗ trong <code>world25d/game-25d.js</code>:
+        thay <code>window.innerWidth / window.innerHeight</code> bằng <code>container.clientWidth / container.clientHeight</code>, dùng <code>ResizeObserver</code> thay cho <code>window.resize</code>, và bọc toàn bộ selector trong <code>world25d/style.css</code> dưới scope <code>.world25d-scope</code>.
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 6: REACT COMPONENT CODE SPECIFICATIONS
+         =================================================================== -->
+    <section id="sec-6" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">6</span>
+        <h3>Đặc tả Mã nguồn React Components</h3>
+      </div>
+
+      <h4 class="sub-heading">6.1 Custom Hook: <code>src/hooks/useFullscreen.js</code></h4>
+      <pre><code>import { useState, useEffect, useCallback } from 'react';
+
+export function useFullscreen(targetRef, onAfterToggle) {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = useCallback(async () =&gt; {
+    const el = targetRef.current;
+    if (!el) return;
+
+    try {
+      if (!document.fullscreenElement &amp;&amp; !document.webkitFullscreenElement) {
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        } else if (el.msRequestFullscreen) {
+          el.msRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        }
+      }
+    } catch (err) {
+      console.error('Fullscreen toggle failed:', err);
+    }
+  }, [targetRef]);
+
+  useEffect(() =&gt; {
+    const handleChange = () =&gt; {
+      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      setIsFullscreen(active);
+      if (onAfterToggle) onAfterToggle(active);
+    };
+
+    document.addEventListener('fullscreenchange', handleChange);
+    document.addEventListener('webkitfullscreenchange', handleChange);
+    return () =&gt; {
+      document.removeEventListener('fullscreenchange', handleChange);
+      document.removeEventListener('webkitfullscreenchange', handleChange);
+    };
+  }, [onAfterToggle]);
+
+  return { isFullscreen, toggleFullscreen };
+}</code></pre>
+
+      <h4 class="sub-heading">6.2 Game Canvas Container + Fullscreen: <code>src/components/GameCanvasFrame.jsx</code></h4>
+      <pre><code>import React, { useRef, useState, useCallback } from 'react';
+import { useFullscreen } from '../hooks/useFullscreen';
+import PlaySplashOverlay from './PlaySplashOverlay';
+
+export default function GameCanvasFrame({ iframeRef }) {
+  const canvasWrapperRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const refocusGame = useCallback(() =&gt; {
+    setTimeout(() =&gt; {
+      iframeRef.current?.contentWindow?.focus();
+    }, 80);
+  }, [iframeRef]);
+
+  const { isFullscreen, toggleFullscreen } = useFullscreen(canvasWrapperRef, refocusGame);
+
+  return (
+    &lt;div
+      id="gameCanvas"
+      ref={canvasWrapperRef}
+      className={`game-canvas ${isFullscreen ? 'fullscreen' : ''}`}
+    &gt;
+      {!isPlaying ? (
+        &lt;PlaySplashOverlay onPlay={() =&gt; setIsPlaying(true)} /&gt;
+      ) : (
+        &lt;&gt;
+          &lt;iframe
+            ref={iframeRef}
+            id="gameIframe"
+            title="Word Farm 2.5D Interactive World"
+            src="/Word_Farm_25D.html"
+            frameBorder="0"
+            allowFullScreen
+            allow="autoplay; fullscreen; clipboard-write"
+            onLoad={refocusGame}
+          /&gt;
+
+          &lt;button
+            type="button"
+            className="fullscreen-btn"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Thoát toàn màn hình (ESC)' : 'Phóng to toàn màn hình'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Show Fullscreen'}
+          &gt;
+            {isFullscreen ? '🗗' : '⛶'}
+          &lt;/button&gt;
+        &lt;/&gt;
+      )}
+    &lt;/div&gt;
+  );
+}</code></pre>
+
+      <h4 class="sub-heading">6.3 Khung trang chính: <code>src/App.jsx</code> (Bám sát khung <code>narutovsbleach.com</code>)</h4>
+      <pre><code>import React, { useRef } from 'react';
+import TopNavbar from './components/TopNavbar';
+import GameCanvasFrame from './components/GameCanvasFrame';
+import GameTitleSection from './components/GameTitleSection';
+import StickySidebar from './components/StickySidebar';
+import FeaturedSystemsGrid from './components/FeaturedSystemsGrid';
+import ModelGalleryGrid from './components/ModelGalleryGrid';
+import GuideAccordion from './components/GuideAccordion';
+import PortalFooter from './components/PortalFooter';
+
+export default function App() {
+  const iframeRef = useRef(null);
+
+  // Gửi lệnh điều khiển nhanh từ Sidebar/Navbar vào window.WordFarm25D trong iframe
+  const dispatchToWorld25D = (action, payload) =&gt; {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    // Gọi trực tiếp nếu cùng origin (localhost / cùng domain)
+    const api = win.WordFarm25D;
+    if (api &amp;&amp; typeof api[action] === 'function') {
+      api[action](payload);
+      win.focus();
+    }
+  };
+
+  return (
+    &lt;div className="portal-root"&gt;
+      &lt;TopNavbar onQuickAction={dispatchToWorld25D} /&gt;
+
+      &lt;main className="container game-container"&gt;
+        &lt;div className="portal-main-row"&gt;
+          {/* Cột trái tương đương col-md-8 */}
+          &lt;div className="portal-col-main"&gt;
+            &lt;GameCanvasFrame iframeRef={iframeRef} /&gt;
+            &lt;GameTitleSection /&gt;
+          &lt;/div&gt;
+
+          {/* Cột phải tương đương col-md-4 sticky */}
+          &lt;aside className="portal-col-side"&gt;
+            &lt;StickySidebar onTeleport={(loc) =&gt; dispatchToWorld25D('teleport', loc)} /&gt;
+          &lt;/aside&gt;
+        &lt;/div&gt;
+      &lt;/main&gt;
+
+      &lt;section className="container mt-4"&gt;
+        &lt;FeaturedSystemsGrid /&gt;
+      &lt;/section&gt;
+
+      &lt;section className="container mt-5"&gt;
+        &lt;ModelGalleryGrid /&gt;
+        &lt;GuideAccordion /&gt;
+      &lt;/section&gt;
+
+      &lt;PortalFooter /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 7: RESPONSIVE CSS & CONTROLS
+         =================================================================== -->
+    <section id="sec-7" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">7</span>
+        <h3>Quy chuẩn CSS Responsive, Fullscreen &amp; Phím tắt</h3>
+      </div>
+
+      <h4 class="sub-heading">7.1 Breakpoints &amp; Style khung <code>.game-canvas</code> (<code>layout.css</code>)</h4>
+      <pre><code>/* layout.css — Đồng bộ kích thước khung narutovsbleach.com + Fullscreen */
+.game-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 76px 20px 20px; /* Trừ chiều cao navbar fixed-top 56px + 20px */
+}
+
+.portal-main-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); /* Tương đương col-md-8 + col-md-4 */
+  gap: 24px;
+  align-items: start;
+}
+
+.game-canvas {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  background: #0c100c;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.game-canvas iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+/* Trạng thái Fullscreen: tràn 100% màn hình, bỏ bo góc */
+.game-canvas:fullscreen,
+.game-canvas:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+.fullscreen-btn {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: rgba(12, 16, 12, 0.88);
+  color: #fff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.fullscreen-btn:hover {
+  background: var(--green-dark);
+  transform: scale(1.1);
+}
+
+.right-sidebar {
+  position: sticky;
+  top: 76px;
+}
+
+@media (min-width: 1200px) { .game-canvas { height: 700px; } }
+@media (max-width: 1199px) { .game-canvas { height: 520px; } }
+@media (max-width: 767px)  {
+  .portal-main-row { grid-template-columns: 1fr; }
+  .game-canvas { height: 380px; }
+}</code></pre>
+
+      <h4 class="sub-heading">7.2 Bảng Phím tắt &amp; API điều khiển <code>world25d</code></h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Phím / API</th>
+              <th>Hành vi trong <code>world25d</code></th>
+              <th>Tương tác với React Portal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>WASD</code> / Click đất</td><td>Di chuyển nhân vật 8 hướng (tự đổi sprite <code>./Model/*.png</code>)</td><td>Hoạt động khi iframe đang focus</td></tr>
+            <tr><td><code>Shift</code> / <code>Space</code></td><td>Chạy nhanh / Nhảy 3D</td><td>Nhờ cô lập iframe, bấm <code>Space</code> không làm cuộn trang Portal</td></tr>
+            <tr><td><code>E</code> / <code>F</code></td><td>Tương tác ô ruộng, Chợ Quê, Xạ Thủ / Cất-cầm Đinh Ba (<code>south 2.png</code>)</td><td>Mở 4 modal RPG bên trong container</td></tr>
+            <tr><td><code>Q</code> / <code>R</code> / Chuột phải / Lăn chuột</td><td>Xoay camera 360° &amp; Zoom</td><td>Không bị xung đột cuộn trang khi trỏ chuột trong canvas</td></tr>
+            <tr><td><code>WordFarm25D.teleport(loc)</code></td><td>Dịch chuyển nhanh (<code>farm</code>, <code>market</code>, <code>bridge</code>, <code>cave</code>)</td><td>Gọi trực tiếp từ <code>&lt;StickySidebar /&gt;</code> của React</td></tr>
+            <tr><td><code>WordFarm25D.setCameraPreset / setLighting</code></td><td>Đổi góc nhìn (<code>hd2d</code>/<code>iso</code>/<code>close</code>) &amp; ánh sáng (<code>day</code>/<code>sunset</code>/<code>night</code>)</td><td>Có thể gắn nút nhanh trên <code>&lt;TopNavbar /&gt;</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 8: QA CHECKLIST
+         =================================================================== -->
+    <section id="sec-8" class="spec-section">
+      <div class="section-header">
+        <span class="section-num">8</span>
+        <h3>Checklist Nghiệm thu FrontEnd</h3>
+      </div>
+
+      <div class="qa-progress-bar">
+        <strong id="qa-label">Tiến độ nghiệm thu: 8 / 8 (100%)</strong>
+        <div class="progress-track">
+          <div id="qa-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:46px; text-align:center;">Đạt</th>
+              <th>Hạng mục kiểm tra</th>
+              <th>Tiêu chí đạt chuẩn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>1. Bố cục Portal React</strong></td>
+              <td>Đầy đủ <code>TopNavbar</code>, lưới <code>col-md-8</code> + <code>col-md-4</code> sticky, lưới 4 cột, lưới 6 cột, Accordion và Footer giống khung <code>narutovsbleach.com</code>, không quảng cáo.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>2. Màn hình chờ Splash → Nạp <code>world25d</code></strong></td>
+              <td>Hiển thị <code>PlaySplashOverlay</code> khi mới mở trang; bấm <strong>▶ CHƠI TRÒ CHƠI</strong> nạp mượt <code>Word_Farm_25D.html</code> + <code>three.min.js</code> + 10 sprite <code>./Model/</code>.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>3. Nút Show Fullscreen</strong></td>
+              <td>Bấm nút <code>.fullscreen-btn</code> mở toàn màn hình, giữ nguyên nút thoát Fullscreen ở góc, bấm <code>ESC</code> thoát sạch và đồng bộ trạng thái icon.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>4. WebGL Auto-Resize</strong></td>
+              <td>Khi phóng to/thu nhỏ Fullscreen hoặc đổi kích thước cửa sổ, khung 3D Three.js và nhãn nổi <code>#world-labels</code> căn đúng vị trí, không bị kéo dãn hay cắt khung.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>5. Focus Bàn phím</strong></td>
+              <td>Bấm <code>WASD</code>, <code>Space</code>, <code>Shift</code>, <code>E</code>, <code>Q</code>, <code>R</code>, <code>F</code> hoạt động ngay sau khi bấm chơi hoặc chuyển Fullscreen; không cuộn nhầm trang Portal.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>6. Cầu nối Sidebar → <code>world25d</code></strong></td>
+              <td>Click các thẻ trong <code>StickySidebar</code> gọi đúng <code>WordFarm25D.teleport(...)</code> khi game đang chạy.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>7. Kiến trúc 5 File CSS</strong></td>
+              <td>Style của lớp React Portal tách chuẩn <code>tokens.css</code>, <code>base.css</code>, <code>layout.css</code>, <code>components.css</code>, <code>main.css</code>, không xung đột với <code>world25d/style.css</code>.</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;"><input type="checkbox" class="qa-check" checked /></td>
+              <td><strong>8. Console sạch 100%</strong></td>
+              <td>F12 Console không có lỗi 404 (đặc biệt <code>./Model/south%202.png</code> và <code>world25d/vendor/three.min.js</code>) và không có lỗi React runtime.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Interactive Wireframe Demo: Play & Fullscreen
+    function demoStartGame() {
+      document.getElementById('demoSplash').style.display = 'none';
+      document.getElementById('demoRunning').style.display = 'flex';
+    }
+
+    function demoStopGame() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      document.getElementById('demoRunning').style.display = 'none';
+      document.getElementById('demoSplash').style.display = 'flex';
+    }
+
+    function demoToggleFullscreen() {
+      const box = document.getElementById('demoGameCanvas');
+      if (!document.fullscreenElement) {
+        if (box.requestFullscreen) box.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('demoFsBtn');
+      if (!btn) return;
+      btn.textContent = document.fullscreenElement ? '🗗 Thoát Fullscreen' : '⛶ Toàn Màn Hình';
+    });
+
+    // Interactive QA Checklist
+    const checks = document.querySelectorAll('.qa-check');
+    const qaLabel = document.getElementById('qa-label');
+    const qaFill = document.getElementById('qa-fill');
+
+    function updateQAProgress() {
+      const total = checks.length;
+      const done = Array.from(checks).filter(c => c.checked).length;
+      const pct = Math.round((done / total) * 100);
+      qaLabel.textContent = `Tiến độ nghiệm thu: ${done} / ${total} (${pct}%)`;
+      qaFill.style.width = `${pct}%`;
+    }
+
+    checks.forEach(c => c.addEventListener('change', updateQAProgress));
+    updateQAProgress();
+
+    // Active sidebar link on scroll
+    const navLinks = document.querySelectorAll('.sidebar-nav a');
+    const sections = document.querySelectorAll('section.spec-section');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+          });
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach(sec => observer.observe(sec));
+  </script>
+</body>
+</html>
