@@ -186,6 +186,9 @@
       plaza.position.set(-1.5, 0.015, 1.2);
       scene.add(plaza);
 
+      // 2.5 BUILD 3D GAME LAB PUZZLE SHRINE ON PLAZA (-2.2, 0.2)
+      this.buildGameLabShrine(scene, -2.2, 0.2, mats);
+
       // 3. BUILD FARMHOUSE (NORTH-WEST: -9.5, -9.5)
       this.buildFarmhouse(scene, -9.5, -9.5, mats);
 
@@ -208,6 +211,53 @@
       this.populateNatureAndProps(scene, mats);
 
       return this;
+    },
+
+    buildGameLabShrine(scene, gx, gz, mats) {
+      const g = new THREE.Group();
+      g.position.set(gx, 0, gz);
+
+      const pedBase = enableShadow(
+        new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.32, 8), mats.stone)
+      );
+      pedBase.position.y = 0.16;
+      g.add(pedBase);
+
+      const pillar = enableShadow(
+        new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.9), mats.darkWood)
+      );
+      pillar.position.y = 0.84;
+      g.add(pillar);
+
+      const board = enableShadow(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(1.35, 0.85, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0x1e3799, emissive: 0x0c2461, roughness: 0.35 })
+        )
+      );
+      board.position.set(0, 1.45, 0);
+      g.add(board);
+
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.36, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0xf1c40f,
+          emissive: 0xd35400,
+          emissiveIntensity: 0.7,
+          roughness: 0.2,
+          metalness: 0.35
+        })
+      );
+      crystal.position.y = 2.15;
+      g.add(crystal);
+      this.gameLabCrystal = crystal;
+
+      const glow = new THREE.PointLight(0x55efc4, 0.85, 7);
+      glow.position.set(0, 2.1, 0);
+      g.add(glow);
+
+      scene.add(g);
+      this.colliders.push({ x: gx, z: gz, r: 0.72, label: 'GameLab' });
     },
 
     buildFarmhouse(scene, hx, hz, mats) {
@@ -874,6 +924,11 @@
         this.innerPortalMesh.rotation.z = -timeSec * 1.6;
         const s = 1 + Math.sin(timeSec * 3.2) * 0.08;
         this.innerPortalMesh.scale.set(s, s, 1);
+      }
+      if (this.gameLabCrystal) {
+        this.gameLabCrystal.rotation.y = timeSec * 1.8;
+        this.gameLabCrystal.rotation.x = Math.sin(timeSec * 1.4) * 0.35;
+        this.gameLabCrystal.position.y = 2.15 + Math.sin(timeSec * 2.8) * 0.16;
       }
 
       // Chimney smoke rising

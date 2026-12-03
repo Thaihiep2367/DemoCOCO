@@ -8,6 +8,7 @@ export const PORTAL_CONTENT = {
       market: 'Chợ Quê',
       bridge: 'Cầu Hồ Sen',
       cave: 'Hang Động Boss',
+      minigames: '6 Mini-Games',
       gallery: 'Thư Viện Sprite',
       guide: 'Hướng Dẫn',
       langLabel: '🇻🇳 Tiếng Việt'
@@ -41,6 +42,7 @@ export const PORTAL_CONTENT = {
         { keys: 'Shift', text: 'Chạy nhanh' },
         { keys: 'Space', text: 'Nhảy 3D' },
         { keys: 'E', text: 'Tương tác / Mở bảng' },
+        { keys: 'G', text: 'Mở 6 Mini-Games' },
         { keys: 'F', text: 'Cất/Cầm Đinh Ba' },
         { keys: 'Q / R', text: 'Xoay Camera 360°' },
         { keys: '1–7', text: 'Chọn Hotbar' },
@@ -92,6 +94,26 @@ export const PORTAL_CONTENT = {
           payload: 'cave'
         },
         {
+          id: 'act-minigames',
+          badge: 'Game Lab v15',
+          title: '🎮 Mở Phòng 6 Mini-Games',
+          desc: 'Wordle 5 chữ, Điền khuyết, Speed 30s, Lật thẻ & Săn chữ',
+          gradient: 'linear-gradient(135deg, #2980b9, #1b4f72)',
+          emoji: '🎮',
+          action: 'openMiniGame',
+          payload: 'wordle'
+        },
+        {
+          id: 'act-boss-ws',
+          badge: 'Boss 10s Nộ Kích',
+          title: '👑 Đại Chiến Boss Bí Ngô 8×8',
+          desc: 'Kéo nối 4 từ nông sản ẩn trước đồng hồ Nộ Kích 10 giây!',
+          gradient: 'linear-gradient(135deg, #d35400, #873600)',
+          emoji: '🎃',
+          action: 'openMiniGame',
+          payload: 'boss-search'
+        },
+        {
           id: 'act-ranger',
           badge: 'Đổi Nhân Vật',
           title: '🏹 Nhập Vai: Xạ Thủ Rừng Xanh',
@@ -110,6 +132,74 @@ export const PORTAL_CONTENT = {
           emoji: '🌅',
           action: 'setLighting',
           payload: 'sunset'
+        }
+      ]
+    },
+    minigames: {
+      heading: 'Phòng Giải Đố 6 Mini-Games Từ Vựng (Chuẩn v15)',
+      badge: 'Chơi Thật 100%',
+      openV15Link: 'Mở Bản Đấu Trường 9 Quái 2D v15',
+      sub: 'Bấm chọn bất kỳ Mini-Game nào bên dưới để mở trực tiếp trong thế giới 2.5D — thắng nhận ngay Vàng & EXP thật cho nhân vật!',
+      items: [
+        {
+          key: 'wordle',
+          icon: '🍏',
+          tag: '5×5 Logic',
+          reward: '+45 🪙 • +35 EXP',
+          gradient: 'linear-gradient(135deg, #1e8449, #145a32)',
+          title: '1. Wordle Farm (5 Chữ Cái)',
+          desc: 'Đoán từ nông sản 5 chữ cái trong 5 lượt với gợi ý đổi màu ô Xanh / Vàng / Xám chuẩn Wordle kèm phát âm TTS.',
+          cta: 'Chơi Wordle Farm ngay'
+        },
+        {
+          key: 'cloze',
+          icon: '🥕',
+          tag: 'Quái Vừa',
+          reward: '+30 🪙 • +25 EXP',
+          gradient: 'linear-gradient(135deg, #d35400, #7e5109)',
+          title: '2. Điền Khuyết Ngữ Cảnh',
+          desc: 'Đọc câu tiếng Anh thực tế có chỗ trống [ _____ ] kèm dịch nghĩa tiếng Việt và chọn từ nông sản chuẩn nhất.',
+          cta: 'Chơi Điền Khuyết ngay'
+        },
+        {
+          key: 'speed',
+          icon: '⚡',
+          tag: 'Đua 30 Giây',
+          reward: '+Vàng theo Điểm',
+          gradient: 'linear-gradient(135deg, #c0392b, #641e16)',
+          title: '3. Speed Scramble (Đảo Chữ 30s)',
+          desc: 'Giải nhanh các chữ cái xáo trộn trước khi đồng hồ về 0! Mỗi từ đúng cộng +100 Điểm và +3 giây thưởng.',
+          cta: 'Đua Speed Scramble 30s'
+        },
+        {
+          key: 'memory',
+          icon: '🎴',
+          tag: 'Lưới 4×4',
+          reward: '+60 🪙 • +50 EXP',
+          gradient: 'linear-gradient(135deg, #7d3c98, #4a235a)',
+          title: '4. Lật Thẻ Ghép Cặp (Memory Flip)',
+          desc: 'Lật tìm 8 cặp thẻ tương ứng giữa Từ Tiếng Anh và Nghĩa Tiếng Việt / Emoji, tự động đọc phát âm khi ghép trúng.',
+          cta: 'Chơi Lật Thẻ Ghép Cặp'
+        },
+        {
+          key: 'search',
+          icon: '🔍',
+          tag: 'Ma Trận 6×6',
+          reward: '+50 🪙 • +40 EXP',
+          gradient: 'linear-gradient(135deg, #1f618d, #154360)',
+          title: '5. Săn Chữ Ma Trận Mini (6×6)',
+          desc: 'Nhấn giữ chuột kéo con nhộng màu nối liền 4 từ nông sản ẩn trong lưới chữ cái 6×6.',
+          cta: 'Chơi Săn Chữ 6×6'
+        },
+        {
+          key: 'boss-search',
+          icon: '👑',
+          tag: 'Boss 10s Nộ Kích',
+          reward: '+120 🪙 • +80 EXP',
+          gradient: 'linear-gradient(135deg, #b95008, #4a1c06)',
+          title: '6. Đại Chiến Boss Bí Ngô (8×8 & 10s)',
+          desc: 'Kéo nối 4 từ trong ma trận 8×8 trước khi đồng hồ Nộ Kích 10.0s cạn sạch! Dùng Bù Nhìn Rơm & 3 Nông Sản làm Máu.',
+          cta: 'Khiêu Chiến Boss Bí Ngô'
         }
       ]
     },
@@ -215,6 +305,14 @@ export const PORTAL_CONTENT = {
             'Khi bật Fullscreen, container tự động mở rộng 100% độ phân giải màn hình và đồng bộ tỷ lệ khung hình Three.js tức thì mà không làm gián đoạn trạng thái màn chơi.',
             'Nhấn phím ESC hoặc bấm lại nút ở góc dưới phải bất cứ lúc nào để thu nhỏ về bố cục cổng web Portal.'
           ]
+        },
+        {
+          q: '5. Hệ thống 6 Mini-Game Game Lab v15 & Đại Chiến Boss Bí Ngô 10s Nộ Kích',
+          a: [
+            'Nhấn phím G (hoặc lại gần Đài Giải Đố Pha Lê ở giữa quảng trường nhấn E) để mở ngay 6 Mini-Game: Wordle Farm 5 chữ, Điền Khuyết Ngữ Cảnh, Speed Scramble 30s, Lật Thẻ Memory Flip, Săn Chữ 6×6 và Đại Chiến Boss Bí Ngô 8×8.',
+            'Trong màn Boss Bí Ngô 10s Nộ Kích, nông sản bạn thu hoạch từ 12 ô ruộng và Bù Nhìn Rơm sẽ trở thành thanh Máu bảo vệ bạn khi kéo chuột nối 4 từ ẩn.',
+            'Những từ vựng bạn làm sai trong Mini-Game hoặc Hang Động sẽ tự động lưu lại để Sâu Bệnh ngoài ruộng kiểm tra ôn tập lại!'
+          ]
         }
       ]
     },
@@ -233,6 +331,7 @@ export const PORTAL_CONTENT = {
       market: 'Village Market',
       bridge: 'Lotus Bridge',
       cave: 'Boss Cavern',
+      minigames: '6 Mini-Games',
       gallery: 'Sprite Gallery',
       guide: 'How to Play',
       langLabel: '🇬🇧 English'
@@ -266,6 +365,7 @@ export const PORTAL_CONTENT = {
         { keys: 'Shift', text: 'Sprint' },
         { keys: 'Space', text: '3D Jump' },
         { keys: 'E', text: 'Interact / Modal' },
+        { keys: 'G', text: 'Open 6 Mini-Games' },
         { keys: 'F', text: 'Sheathe Pitchfork' },
         { keys: 'Q / R', text: 'Orbit Camera 360°' },
         { keys: '1–7', text: 'Select Hotbar' },
@@ -317,6 +417,26 @@ export const PORTAL_CONTENT = {
           payload: 'cave'
         },
         {
+          id: 'act-minigames',
+          badge: 'Game Lab v15',
+          title: '🎮 Open 6 Mini-Games Hub',
+          desc: 'Wordle 5-letter, Sentence Cloze, Speed 30s, Memory & Matrix',
+          gradient: 'linear-gradient(135deg, #2980b9, #1b4f72)',
+          emoji: '🎮',
+          action: 'openMiniGame',
+          payload: 'wordle'
+        },
+        {
+          id: 'act-boss-ws',
+          badge: '10s Rage Boss',
+          title: '👑 Pumpkin King 8×8 Word Search',
+          desc: 'Drag-connect 4 hidden farm words before the 10s Rage strikes!',
+          gradient: 'linear-gradient(135deg, #d35400, #873600)',
+          emoji: '🎃',
+          action: 'openMiniGame',
+          payload: 'boss-search'
+        },
+        {
           id: 'act-ranger',
           badge: 'Hero Switch',
           title: '🏹 Play as: Forest Ranger',
@@ -335,6 +455,74 @@ export const PORTAL_CONTENT = {
           emoji: '🌅',
           action: 'setLighting',
           payload: 'sunset'
+        }
+      ]
+    },
+    minigames: {
+      heading: '6 Playable Vocabulary Mini-Games (v15 Game Lab)',
+      badge: '100% Playable',
+      openV15Link: 'Open Standalone 2D 9-Monster Arena v15',
+      sub: 'Click any Mini-Game card below to launch it directly inside the 2.5D world — win real Gold & EXP for your character!',
+      items: [
+        {
+          key: 'wordle',
+          icon: '🍏',
+          tag: '5×5 Logic',
+          reward: '+45 🪙 • +35 EXP',
+          gradient: 'linear-gradient(135deg, #1e8449, #145a32)',
+          title: '1. Wordle Farm (5-Letter)',
+          desc: 'Guess the 5-letter farm crop in 5 tries with Green / Yellow / Gray tile feedback and US-English speech.',
+          cta: 'Play Wordle Farm'
+        },
+        {
+          key: 'cloze',
+          icon: '🥕',
+          tag: 'Mid-Tier Mob',
+          reward: '+30 🪙 • +25 EXP',
+          gradient: 'linear-gradient(135deg, #d35400, #7e5109)',
+          title: '2. Context Sentence Cloze',
+          desc: 'Read real-world English context sentences with a [ _____ ] blank and pick the right agricultural word.',
+          cta: 'Play Sentence Cloze'
+        },
+        {
+          key: 'speed',
+          icon: '⚡',
+          tag: '30s Rush',
+          reward: '+Gold by Score',
+          gradient: 'linear-gradient(135deg, #c0392b, #641e16)',
+          title: '3. Speed Scramble (30s Rush)',
+          desc: 'Unscramble as many farm words as possible in 30 seconds! Every right answer grants +100 Score and +3s.',
+          cta: 'Play Speed Scramble'
+        },
+        {
+          key: 'memory',
+          icon: '🎴',
+          tag: '4×4 Deck',
+          reward: '+60 🪙 • +50 EXP',
+          gradient: 'linear-gradient(135deg, #7d3c98, #4a235a)',
+          title: '4. Memory Card Flip (EN ↔ VI)',
+          desc: 'Flip and match all 8 English-to-Vietnamese agricultural card pairs with spoken pronunciation.',
+          cta: 'Play Memory Flip'
+        },
+        {
+          key: 'search',
+          icon: '🔍',
+          tag: '6×6 Matrix',
+          reward: '+50 🪙 • +40 EXP',
+          gradient: 'linear-gradient(135deg, #1f618d, #154360)',
+          title: '5. Mini Word Search (6×6)',
+          desc: 'Press and drag glowing color capsules across the 6×6 letter grid to connect 4 hidden farm words.',
+          cta: 'Play 6×6 Word Search'
+        },
+        {
+          key: 'boss-search',
+          icon: '👑',
+          tag: '10s Rage Boss',
+          reward: '+120 🪙 • +80 EXP',
+          gradient: 'linear-gradient(135deg, #b95008, #4a1c06)',
+          title: '6. Pumpkin King Boss (8×8 & 10s)',
+          desc: 'Drag-connect 4 hidden words in the 8×8 matrix before the 10.0s Rage bar hits zero! Uses your Scarecrow & 3 Crop HP slots.',
+          cta: 'Challenge Pumpkin King'
         }
       ]
     },
@@ -439,6 +627,14 @@ export const PORTAL_CONTENT = {
             'Once the game starts, click the "⛶ Show Fullscreen" button anchored at the bottom-right corner of the game container.',
             'The container expands to 100vw × 100vh while automatically resizing the Three.js PerspectiveCamera and floating 3D labels without losing progress.',
             'Press ESC or click the exit button at the bottom-right corner anytime to return to the Portal view.'
+          ]
+        },
+        {
+          q: '5. Six v15 Game Lab Mini-Games & Pumpkin King 10s Rage Word Search',
+          a: [
+            'Press G anytime (or press E at the glowing Plaza Game Lab Shrine) to play Wordle Farm, Sentence Cloze, Speed Scramble 30s, Memory Flip, 6×6 Word Search, and the 8×8 Pumpkin King Boss.',
+            'In the Pumpkin King 10s Rage Boss battle, crops harvested from your 12 3D plots plus your Scarecrow act as real HP shields.',
+            'Any words missed in Mini-Games or combat are automatically queued for review in Farm Pest Quizzes!'
           ]
         }
       ]

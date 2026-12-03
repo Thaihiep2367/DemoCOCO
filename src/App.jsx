@@ -5,6 +5,7 @@ import GamePortalLayout from './components/GamePortalLayout';
 import GameCanvasFrame from './components/GameCanvasFrame';
 import GameTitleSection from './components/GameTitleSection';
 import StickySidebar from './components/StickySidebar';
+import MiniGamesHubSection from './components/MiniGamesHubSection';
 import FeaturedSystemsGrid from './components/FeaturedSystemsGrid';
 import ModelGalleryGrid from './components/ModelGalleryGrid';
 import GuideAccordion from './components/GuideAccordion';
@@ -155,6 +156,11 @@ export default function App() {
             }
           />
         }
+      />
+
+      <MiniGamesHubSection
+        t={t.minigames}
+        onOpenMiniGame={(gameKey) => dispatchToWorld25D('openMiniGame', gameKey, true)}
       />
 
       <FeaturedSystemsGrid t={t.featured} onDispatchAction={dispatchToWorld25D} />

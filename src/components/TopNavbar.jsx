@@ -97,6 +97,16 @@ export default function TopNavbar({
             </button>
             <button
               type="button"
+              className={`nav-link-btn ${activeSection === 'sec-minigames' ? 'active' : ''}`}
+              onClick={() => {
+                setMenuOpen(false);
+                onNavigateSection('sec-minigames');
+              }}
+            >
+              🎯 {t.minigames}
+            </button>
+            <button
+              type="button"
               className={`nav-link-btn ${activeSection === 'sec-gallery' ? 'active' : ''}`}
               onClick={() => {
                 setMenuOpen(false);

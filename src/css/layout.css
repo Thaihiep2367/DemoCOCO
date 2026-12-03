@@ -204,6 +204,13 @@
   gap: 18px;
 }
 
+/* 3x2 Mini-Games Grid (v15 Game Lab + Boss 10s) */
+.minigames-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
 /* 6-Column Popular / Sprite Gallery Grid (.row-cols-2 .row-cols-md-3 .row-cols-lg-6) */
 .gallery-grid-6 {
   display: grid;
@@ -234,6 +241,9 @@
   .featured-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .minigames-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .gallery-grid-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -258,6 +268,9 @@
     border-radius: 14px;
   }
   .featured-grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .minigames-grid-3 {
     grid-template-columns: 1fr;
   }
   .gallery-grid-6 {

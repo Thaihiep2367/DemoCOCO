@@ -99,6 +99,10 @@
     seeds: { carrot: 4, tomato: 3, potato: 2, watermelon: 2, pumpkin: 1 },
     cropsBag: { carrot: 2, tomato: 1, potato: 1, watermelon: 0, pumpkin: 1 },
     fertilizer: 3,
+    pesticide: 2,
+    scarecrowCharges: 0,
+    marketTab: 'seeds',
+    missedWords: [],
     wordsLearned: 0
   };
 
@@ -109,7 +113,8 @@
     { key: 'potato',     icon: '🥔', label: 'Hạt Khoai' },
     { key: 'watermelon', icon: '🍉', label: 'Hạt Dưa' },
     { key: 'pumpkin',    icon: '🎃', label: 'Hạt Bí Ngô' },
-    { key: 'fertilizer', icon: '✨', label: 'Phân Bón' }
+    { key: 'fertilizer', icon: '✨', label: 'Phân Bón' },
+    { key: 'pesticide',  icon: '🧪', label: 'Trừ Sâu' }
   ];
 
   let scene, camera, renderer;
@@ -535,6 +540,18 @@
       best = { type: 'market', x: -12.5, y: 2.9, z: 2.2, label: '[E] Mở Chợ Quê Nông Sản 🏪' };
     }
 
+    // 2.5 Check 3D Game Lab Puzzle Shrine on Plaza (-2.2, 0.2)
+    const dGameLab = Math.hypot(player.x - (-2.2), player.z - 0.2);
+    if (dGameLab < 2.6) {
+      best = {
+        type: 'gamelab',
+        x: -2.2,
+        y: 2.65,
+        z: 0.2,
+        label: '[E] Mở Phòng Giải Đố 6 Mini-Games v15 🎮'
+      };
+    }
+
     // 3. Check Ranger NPC (when not currently playing AS Ranger)
     if (!state.controllingRanger) {
       const dRanger = Math.hypot(player.x - ranger.x, player.z - ranger.z);
@@ -567,6 +584,16 @@
     const selectedItem = HOTBAR_ITEMS[state.selectedHotbar].key;
 
     if (pl.crop && pl.pest) {
+      if (selectedItem === 'pesticide' && state.pesticide > 0) {
+        state.pesticide -= 1;
+        pl.pest = false;
+        WorldBuilder.rebuildPlotCropMesh(pl);
+        AudioFX.harvest();
+        spawnHarvestBurst(pl.x, 0.4, pl.z, 0x2ecc71);
+        spawnFloatingWorldText(pl.x, 1.3, pl.z, '🧪 Đã Xịt Thuốc Trừ Sâu!', '#55efc4');
+        refreshHUD();
+        return;
+      }
       openPestQuizModal(pl);
       return;
     }
@@ -645,12 +672,24 @@
     }
     if (inter.type === 'plot') interactWithPlot(inter.plot);
     else if (inter.type === 'market') openMarketModal();
+    else if (inter.type === 'gamelab') window.WordFarmMiniGames?.open('wordle');
     else if (inter.type === 'ranger') openRangerModal();
-    else if (inter.type === 'monster') openWordCombatModal(inter.monster);
-    else if (inter.type === 'portal') {
+    else if (inter.type === 'monster') {
+      if (inter.monster.id === 'boss' && window.WordFarmMiniGames) {
+        window.WordFarmMiniGames.open('boss-search', inter.monster);
+      } else if (inter.monster.id === 'melon' && window.WordFarmMiniGames) {
+        window.WordFarmMiniGames.open('cloze', inter.monster);
+      } else {
+        openWordCombatModal(inter.monster);
+      }
+    } else if (inter.type === 'portal') {
       const boss = monsters.find((m) => m.id === 'boss' && m.hp > 0) || monsters[0];
       boss.hp = Math.max(1, boss.hp);
-      openWordCombatModal(boss);
+      if (window.WordFarmMiniGames) {
+        window.WordFarmMiniGames.open('boss-search', boss);
+      } else {
+        openWordCombatModal(boss);
+      }
     }
   }
 
@@ -659,84 +698,123 @@
   }
 
   // ================= MODALS =================
-  function openMarketModal() {
+  function recordMissedWord(word, meaning) {
+    if (!word) return;
+    if (!state.missedWords.some((item) => item.word === word)) {
+      state.missedWords.push({ word, correct: meaning || 'Nông sản trang trại' });
+    }
+  }
+
+  function openMarketModal(tabOverride) {
+    if (tabOverride) state.marketTab = tabOverride;
     const box = document.getElementById('market-items-container');
     if (!box) return;
     box.innerHTML = '';
 
-    Object.entries(CROP_DEFS).forEach(([key, def]) => {
-      const card = document.createElement('div');
-      card.className = 'shop-card';
-      const haveSeed = state.seeds[key] || 0;
-      const haveCrop = state.cropsBag[key] || 0;
-      card.innerHTML = `
-        <div style="font-size:28px">${def.icon}</div>
-        <b>${def.name} (${def.hp} HP)</b>
-        <small>Hạt kho: <b>${haveSeed}</b> • Quả kho: <b>${haveCrop}</b></small>
-        <button class="rpg-action-btn gold" data-buy="${key}">Mua Hạt (${def.buyCost} 🪙)</button>
-        <button class="rpg-action-btn" style="margin-top:4px" data-sell="${key}">Bán Quả (+${def.sellGold} 🪙)</button>
-      `;
-      box.appendChild(card);
-    });
+    const tabSeeds = document.getElementById('mkt-tab-seeds');
+    const tabTools = document.getElementById('mkt-tab-tools');
+    if (tabSeeds) tabSeeds.classList.toggle('active', state.marketTab === 'seeds');
+    if (tabTools) tabTools.classList.toggle('active', state.marketTab === 'tools');
 
-    // Fertilizer card
-    const fertCard = document.createElement('div');
-    fertCard.className = 'shop-card';
-    fertCard.innerHTML = `
-      <div style="font-size:28px">✨</div>
-      <b>Phân Bón Vi Sinh</b>
-      <small>Đang có: <b>${state.fertilizer}</b> gói (+60s chín ngay)</small>
-      <button class="rpg-action-btn gold" data-buy-fert="1">Mua Phân Bón (30 🪙)</button>
-    `;
-    box.appendChild(fertCard);
+    if (state.marketTab === 'seeds') {
+      Object.entries(CROP_DEFS).forEach(([key, def]) => {
+        const card = document.createElement('div');
+        card.className = 'shop-card';
+        const haveSeed = state.seeds[key] || 0;
+        const haveCrop = state.cropsBag[key] || 0;
+        card.innerHTML = `
+          <div style="font-size:28px">${def.icon}</div>
+          <b>${def.name} (${def.hp} HP)</b>
+          <small>Hạt kho: <b>${haveSeed}</b> • Quả kho: <b>${haveCrop}</b></small>
+          <button class="rpg-action-btn gold" data-buy="${key}">Mua Hạt (${def.buyCost} 🪙)</button>
+          <button class="rpg-action-btn" style="margin-top:4px" data-sell="${key}">Bán Quả (+${def.sellGold} 🪙)</button>
+        `;
+        box.appendChild(card);
+      });
 
-    box.querySelectorAll('[data-buy]').forEach((btn) => {
-      btn.onclick = () => {
-        const k = btn.getAttribute('data-buy');
-        const cost = CROP_DEFS[k].buyCost;
-        if (state.gold < cost) {
-          AudioFX.error();
-          showToast('❌ Không đủ Vàng để mua hạt giống!');
-          return;
+      box.querySelectorAll('[data-buy]').forEach((btn) => {
+        btn.onclick = () => {
+          const k = btn.getAttribute('data-buy');
+          const cost = CROP_DEFS[k].buyCost;
+          if (state.gold < cost) {
+            AudioFX.error();
+            showToast('❌ Không đủ Vàng để mua hạt giống!');
+            return;
+          }
+          state.gold -= cost;
+          state.seeds[k] = (state.seeds[k] || 0) + 1;
+          AudioFX.plant();
+          refreshHUD();
+          openMarketModal('seeds');
+        };
+      });
+
+      box.querySelectorAll('[data-sell]').forEach((btn) => {
+        btn.onclick = () => {
+          const k = btn.getAttribute('data-sell');
+          if ((state.cropsBag[k] || 0) <= 0) {
+            AudioFX.error();
+            showToast('❌ Kho chưa có nông sản này để bán!');
+            return;
+          }
+          state.cropsBag[k] -= 1;
+          state.gold += CROP_DEFS[k].sellGold;
+          AudioFX.harvest();
+          refreshHUD();
+          openMarketModal('seeds');
+        };
+      });
+    } else {
+      const toolDefs = [
+        {
+          id: 'fert',
+          icon: '✨',
+          name: 'Phân Bón Vi Sinh',
+          desc: `Đang có: <b>${state.fertilizer}</b> gói (Chín thần tốc +60s)`,
+          cost: 30,
+          onBuy() { state.fertilizer += 1; }
+        },
+        {
+          id: 'pest',
+          icon: '🧪',
+          name: 'Thuốc Trừ Sâu Sinh Học',
+          desc: `Đang có: <b>${state.pesticide}</b> bình (Diệt sâu lập tức)`,
+          cost: 20,
+          onBuy() { state.pesticide += 1; }
+        },
+        {
+          id: 'scarecrow',
+          icon: '🌾',
+          name: 'Bù Nhìn Rơm Sơ Cua',
+          desc: `Giáp cộng thêm: <b>+${state.scarecrowCharges}</b> HP khi đấu Boss Bí Ngô`,
+          cost: 80,
+          onBuy() { state.scarecrowCharges += 2; }
         }
-        state.gold -= cost;
-        state.seeds[k] = (state.seeds[k] || 0) + 1;
-        AudioFX.plant();
-        refreshHUD();
-        openMarketModal();
-      };
-    });
+      ];
 
-    box.querySelectorAll('[data-sell]').forEach((btn) => {
-      btn.onclick = () => {
-        const k = btn.getAttribute('data-sell');
-        if ((state.cropsBag[k] || 0) <= 0) {
-          AudioFX.error();
-          showToast('❌ Kho chưa có nông sản này để bán!');
-          return;
-        }
-        state.cropsBag[k] -= 1;
-        state.gold += CROP_DEFS[k].sellGold;
-        AudioFX.harvest();
-        refreshHUD();
-        openMarketModal();
-      };
-    });
-
-    const fertBtn = box.querySelector('[data-buy-fert]');
-    if (fertBtn) {
-      fertBtn.onclick = () => {
-        if (state.gold < 30) {
-          AudioFX.error();
-          showToast('❌ Không đủ 30 Vàng!');
-          return;
-        }
-        state.gold -= 30;
-        state.fertilizer += 1;
-        AudioFX.plant();
-        refreshHUD();
-        openMarketModal();
-      };
+      toolDefs.forEach((td) => {
+        const card = document.createElement('div');
+        card.className = 'shop-card';
+        card.innerHTML = `
+          <div style="font-size:28px">${td.icon}</div>
+          <b>${td.name}</b>
+          <small>${td.desc}</small>
+          <button class="rpg-action-btn gold" data-tool="${td.id}">Mua (${td.cost} 🪙)</button>
+        `;
+        card.querySelector('button').onclick = () => {
+          if (state.gold < td.cost) {
+            AudioFX.error();
+            showToast(`❌ Không đủ ${td.cost} Vàng!`);
+            return;
+          }
+          state.gold -= td.cost;
+          td.onBuy();
+          AudioFX.plant();
+          refreshHUD();
+          openMarketModal('tools');
+        };
+        box.appendChild(card);
+      });
     }
 
     document.getElementById('modal-market').classList.add('open');
@@ -744,7 +822,29 @@
 
   function openPestQuizModal(plot) {
     activePestPlot = plot;
-    const q = PEST_QUIZZES[Math.floor(Math.random() * PEST_QUIZZES.length)];
+    let q;
+    let isReviewMistake = false;
+
+    if (state.missedWords.length > 0) {
+      isReviewMistake = true;
+      const missed = state.missedWords[0];
+      const decoys = ['Củ Khoai Tây', 'Đám Mây Đen', 'Ngọn Đuốc Sáng', 'Hòn Đá Tảng', 'Cành Cây Khô']
+        .filter((d) => d !== missed.correct)
+        .slice(0, 3);
+      q = { word: missed.word, correct: missed.correct, wrongs: decoys };
+    } else {
+      q = PEST_QUIZZES[Math.floor(Math.random() * PEST_QUIZZES.length)];
+    }
+
+    const revBadge = document.getElementById('pest-review-badge');
+    if (revBadge) revBadge.style.display = isReviewMistake ? 'block' : 'none';
+
+    const pestBtn = document.getElementById('btn-use-pesticide');
+    if (pestBtn) {
+      pestBtn.textContent = `🧪 Xịt Thuốc Trừ Sâu Sinh Học (Còn ${state.pesticide})`;
+      pestBtn.disabled = state.pesticide <= 0;
+    }
+
     document.getElementById('pest-word-title').textContent = q.word;
     AudioFX.speakWord(q.word);
 
@@ -757,6 +857,7 @@
       b.textContent = opt;
       b.onclick = () => {
         if (opt === q.correct) {
+          if (isReviewMistake) state.missedWords.shift();
           activePestPlot.pest = false;
           WorldBuilder.rebuildPlotCropMesh(activePestPlot);
           document.getElementById('modal-pest').classList.remove('open');
@@ -870,6 +971,9 @@
       refreshHUD();
     } else {
       AudioFX.error();
+      if (currentWordChallenge) {
+        recordMissedWord(currentWordChallenge.w, currentWordChallenge.m);
+      }
       showToast('❌ Chưa đúng thứ tự chữ cái! Hãy click vào ô chữ để xếp lại.');
     }
   }
@@ -938,6 +1042,7 @@
         let qty = '';
         if (CROP_DEFS[item.key]) qty = state.seeds[item.key] || 0;
         else if (item.key === 'fertilizer') qty = state.fertilizer;
+        else if (item.key === 'pesticide') qty = state.pesticide;
         else qty = '∞';
 
         const div = document.createElement('div');
@@ -1084,6 +1189,12 @@
       ctx.fill();
     });
 
+    // Game Lab Shrine dot
+    ctx.fillStyle = '#00d2d3';
+    ctx.beginPath();
+    ctx.arc(toX(-2.2), toY(0.2), 4.0, 0, Math.PI * 2);
+    ctx.fill();
+
     // Ranger NPC
     ctx.fillStyle = '#55efc4';
     ctx.beginPath();
@@ -1104,6 +1215,7 @@
   const staticLabels = [
     { x: -9.5, y: 6.2, z: -9.5, title: '🏡 Nhà Nông Dân' },
     { x: -12.5, y: 3.6, z: 2.2, title: '🏪 Chợ Quê Nông Sản' },
+    { x: -2.2, y: 3.1, z: 0.2, title: '🎮 Đài Giải Đố 6 Mini-Games' },
     { x: 6.8, y: 2.2, z: 0.2, title: '🌾 Ruộng 12 Ô Nông Sản' },
     { x: -10.0, y: 1.9, z: 12.0, title: '🌉 Cầu Gỗ Hồ Sen' },
     { x: 12.5, y: 4.8, z: -13.2, title: '👑 Hang Động Từ Vựng' }
@@ -1167,8 +1279,12 @@
       keysDown[code] = true;
 
       if (isAnyModalOpen()) {
+        if (document.getElementById('modal-minigames')?.classList.contains('open')) {
+          window.WordFarmMiniGames?.handleKeyDown(e);
+          return;
+        }
         if (code === 'Escape') {
-          document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+          window.WordFarm25D.closeModals();
         } else if (document.getElementById('modal-combat').classList.contains('open')) {
           if (code === 'Backspace') {
             for (let i = typedSlots.length - 1; i >= 0; i--) {
@@ -1211,9 +1327,11 @@
         }
       } else if (code === 'KeyE' || code === 'Enter') {
         triggerInteraction();
+      } else if (code === 'KeyG') {
+        window.WordFarmMiniGames?.open('wordle');
       } else if (code === 'KeyF') {
         toggleSheathePitchfork();
-      } else if (code >= 'Digit1' && code <= 'Digit7') {
+      } else if (code >= 'Digit1' && code <= 'Digit8') {
         state.selectedHotbar = parseInt(code.slice(5), 10) - 1;
         refreshHUD();
       }
@@ -1608,6 +1726,7 @@
       if (zone === 'farm') { player.x = 1.2; player.z = 4.5; }
       else if (zone === 'market') { player.x = -9.5; player.z = 3.2; }
       else if (zone === 'bridge') { player.x = -10.0; player.z = 12.0; }
+      else if (zone === 'gamelab') { player.x = -1.5; player.z = 2.0; }
       else if (zone === 'cave') { player.x = 9.5; player.z = -7.2; }
       player.y = WorldBuilder.getGroundHeight(player.x, player.z);
       spawnDustPuff(player.x, player.y, player.z, 0xf1c40f, 6);
@@ -1619,8 +1738,36 @@
             ? '🏪 Đã dịch chuyển tới Chợ Quê Nông Sản!'
             : zone === 'bridge'
               ? '🌉 Đã dịch chuyển tới Cầu Gỗ Hồ Sen!'
-              : '👑 Đã dịch chuyển tới Hang Động Từ Vựng!'
+              : zone === 'gamelab'
+                ? '🎮 Đã dịch chuyển tới Đài Giải Đố 6 Mini-Games!'
+                : '👑 Đã dịch chuyển tới Hang Động Từ Vựng!'
       );
+    },
+    openMiniGame(tabKey = 'wordle') {
+      window.WordFarmMiniGames?.open(tabKey);
+    },
+    switchMarketTab(tab) {
+      openMarketModal(tab);
+    },
+    usePesticide() {
+      if (!activePestPlot || state.pesticide <= 0) {
+        AudioFX.error();
+        showToast('❌ Đã hết Thuốc Trừ Sâu! Hãy mua ở Chợ Quê (Tab Vật Phẩm).');
+        return;
+      }
+      state.pesticide -= 1;
+      activePestPlot.pest = false;
+      WorldBuilder.rebuildPlotCropMesh(activePestPlot);
+      document.getElementById('modal-pest').classList.remove('open');
+      AudioFX.harvest();
+      spawnHarvestBurst(activePestPlot.x, 0.4, activePestPlot.z, 0x2ecc71);
+      spawnFloatingWorldText(activePestPlot.x, 1.3, activePestPlot.z, '🧪 Đã Diệt Sâu Lập Tức!', '#55efc4');
+      refreshHUD();
+    },
+    switchCombatToMiniGame(mode) {
+      const mon = activeCombatTarget;
+      document.getElementById('modal-combat').classList.remove('open');
+      window.WordFarmMiniGames?.open(mode, mon);
     },
     faceDirection(dirKey) {
       const vecMap = {
@@ -1655,6 +1802,7 @@
       showToast(`🧭 Đang xoay sang hướng: Model/${dirKey}.png`);
     },
     closeModals() {
+      window.WordFarmMiniGames?.close();
       document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
     },
     speakCurrentChallenge() {
@@ -1746,6 +1894,55 @@
       refreshHUD();
       bindInputs();
 
+      if (window.WordFarmMiniGames) {
+        window.WordFarmMiniGames.bindHost({
+          getState: () => state,
+          getHeroAvatarSrc: () => {
+            const key = state.controllingRanger ? 'image' : (state.sheathedTool ? 'south 2' : 'south');
+            return WorldTextures.modelSprites[key]?.dataUrl || './Model/south.png';
+          },
+          playSound: (fnName) => {
+            if (typeof AudioFX[fnName] === 'function') AudioFX[fnName]();
+          },
+          speakWord: (w) => AudioFX.speakWord(w),
+          recordMistake: (w, m) => recordMissedWord(w, m),
+          grantReward: ({ gold = 0, exp = 0, words = 0, wordSpoken = null, toast = null }) => {
+            state.gold += gold;
+            state.wordsLearned += words;
+            if (wordSpoken) AudioFX.speakWord(wordSpoken);
+            else AudioFX.harvest();
+            spawnHarvestBurst(player.x, player.y + 0.6, player.z, 0xf1c40f);
+            if (toast) showToast(toast);
+            gainExp(exp);
+            refreshHUD();
+          },
+          damageMonsterFromMiniGame: (mon, solvedWord) => {
+            if (!mon || mon.hp <= 0) return;
+            const dmg = state.rangerFollowing || state.controllingRanger ? 2 : 1;
+            mon.hp = Math.max(0, mon.hp - dmg);
+            player.swingTimer = 0.42;
+            spawnHarvestBurst(mon.x, mon.y + 0.8, mon.z, 0xff4757);
+            spawnFloatingWorldText(mon.x, mon.y + 2.1, mon.z, `💥 ${solvedWord}! -${dmg} HP`, '#ff6b6b');
+            if (mon.hp <= 0) {
+              mon.root.visible = false;
+              mon.respawnTimer = 14;
+              state.gold += mon.goldReward;
+              showToast(`🏆 Hạ gục ${mon.name}! Nhận thêm +${mon.goldReward} Vàng!`);
+              refreshHUD();
+            }
+          },
+          onBossSearchVictory: () => {
+            const boss = monsters.find((m) => m.id === 'boss' && m.hp > 0);
+            if (boss) {
+              boss.hp = 0;
+              boss.root.visible = false;
+              boss.respawnTimer = 18;
+              spawnHarvestBurst(boss.x, boss.y + 0.8, boss.z, 0xf1c40f);
+            }
+          }
+        });
+      }
+
       const loaderEl = document.getElementById('loading-screen');
       if (loaderEl) loaderEl.classList.add('hidden');
       notifyParentState('WORDFARM_READY');
@@ -1763,6 +1960,7 @@
     },
     dispose() {
       isDisposed = true;
+      window.WordFarmMiniGames?.close();
       if (animFrameId !== null) {
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
@@ -1791,6 +1989,8 @@
 
     if (data.type === 'TELEPORT' && data.target) {
       api.teleport(data.target);
+    } else if (data.type === 'OPEN_MINIGAME' && data.game) {
+      api.openMiniGame(data.game);
     } else if (data.type === 'WORDFARM_CMD' && data.action && typeof api[data.action] === 'function') {
       api[data.action](data.payload);
       notifyParentState();

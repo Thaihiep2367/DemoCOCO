@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Word Farm RPG – Thế Giới 2.5D (HD-2D Interactive World)</title>
+  <title>Word Farm RPG – Thế Giới 2.5D (HD-2D Interactive World + v15 Mini-Games)</title>
   <link rel="stylesheet" href="./world25d/style.css" />
+  <link rel="stylesheet" href="./world25d/minigames.css" />
 </head>
 <body>
   <!-- LOADING SCREEN -->
@@ -12,7 +13,7 @@
     <div style="font-size:48px">🌾</div>
     <h2 style="margin:0;color:#f1c40f;letter-spacing:1px">WORD FARM 2.5D WORLD</h2>
     <div id="loading-msg" style="font-size:13px;color:#cbd5e1">
-      Đang nạp bộ 10 Sprite từ thư mục <code>./Model/</code> &amp; dựng đảo nông trại 3D...
+      Đang nạp bộ 10 Sprite từ thư mục <code>./Model/</code>, dựng đảo 3D &amp; 6 Mini-Games v15...
     </div>
   </div>
 
@@ -41,8 +42,11 @@
           <span class="stat-pill">🪙 <b id="hud-gold" style="color:#f1c40f">320</b> Vàng</span>
           <span class="stat-pill">⭐ <span id="hud-exp">0/100 EXP</span></span>
           <span class="stat-pill">📖 Từ đã chém: <b id="hud-words" style="color:#55efc4">0</b></span>
-          <button type="button" class="hud-btn accent" onclick="WordFarm25D.teleport('cave')" style="padding:2px 9px;font-size:11px">
-            ⚔️ Đấu Trường Hang Động
+          <button type="button" class="hud-btn accent" onclick="WordFarm25D.openMiniGame('wordle')" style="padding:2px 9px;font-size:11px">
+            🎮 6 Mini-Games [G]
+          </button>
+          <button type="button" class="hud-btn" onclick="WordFarm25D.openMiniGame('boss-search')" style="padding:2px 9px;font-size:11px;background:#b95008;border-color:#f39c12">
+            👑 Boss Bí Ngô 10s
           </button>
         </div>
       </div>
@@ -89,12 +93,12 @@
   <!-- BOTTOM CENTER: HOTBAR & CONTROLS HINT -->
   <section class="hotbar-dock">
     <div class="controls-hint">
-      <kbd>WASD</kbd> / <kbd>Click Đất</kbd> Di chuyển •
+      <kbd>WASD</kbd> Di chuyển •
       <kbd>Shift</kbd> Chạy •
       <kbd>Space</kbd> Nhảy 3D •
       <kbd>E</kbd> Tương tác •
-      <kbd>Chuột Phải</kbd> Xoay 360° •
-      <kbd>Lăn Chuột</kbd> Zoom
+      <kbd>G</kbd> Mini-Games •
+      <kbd>Chuột Phải</kbd> Xoay 360°
     </div>
     <div class="hotbar-slots" id="hotbar-slots"></div>
   </section>
@@ -109,53 +113,71 @@
     <div class="teleport-row">
       <button class="tp-btn" onclick="WordFarm25D.teleport('farm')">🌾 Ruộng 12 Ô</button>
       <button class="tp-btn" onclick="WordFarm25D.teleport('market')">🏪 Chợ Quê</button>
-      <button class="tp-btn" onclick="WordFarm25D.teleport('bridge')">🌉 Cầu Hồ Sen</button>
+      <button class="tp-btn" onclick="WordFarm25D.teleport('gamelab')">🎮 Game Lab</button>
       <button class="tp-btn" onclick="WordFarm25D.teleport('cave')">👑 Hang Động</button>
     </div>
   </aside>
 
-  <!-- MODAL 1: CHỢ QUÊ NÔNG SẢN (US-04..US-07) -->
+  <!-- MODAL 1: CHỢ QUÊ NÔNG SẢN (2 TABS CHUẨN V15: HẠT GIỐNG + VẬT PHẨM) -->
   <div class="modal-backdrop" id="modal-market">
     <div class="rpg-modal">
       <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
       <h2>🏪 Chợ Quê Nông Sản 2.5D</h2>
       <div style="font-size:13px;color:#5c4b37">
-        Mua hạt giống gieo trồng trên 12 ô đất 3D hoặc bán nông sản thu hoạch lấy Vàng!
+        Mua hạt giống gieo trồng 12 ô đất, bán nông sản lấy Vàng hoặc sắm vật phẩm hỗ trợ v15!
+      </div>
+      <div class="market-tabs-row">
+        <button type="button" class="market-tab-btn active" id="mkt-tab-seeds" onclick="WordFarm25D.switchMarketTab('seeds')">
+          🌱 Hạt Giống &amp; Thu Mua (5 Cây)
+        </button>
+        <button type="button" class="market-tab-btn" id="mkt-tab-tools" onclick="WordFarm25D.switchMarketTab('tools')">
+          🧪 Vật Phẩm &amp; Bù Nhìn Hỗ Trợ
+        </button>
       </div>
       <div class="shop-grid" id="market-items-container"></div>
     </div>
   </div>
 
-  <!-- MODAL 2: BẮT SÂU QUIZ TIẾNG ANH (US-08) -->
+  <!-- MODAL 2: BẮT SÂU QUIZ TIẾNG ANH & ÔN TỪ SAI (US-08 V15) -->
   <div class="modal-backdrop" id="modal-pest">
-    <div class="rpg-modal" style="max-width:460px;text-align:center">
+    <div class="rpg-modal" style="max-width:480px;text-align:center">
       <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
       <h2 style="justify-content:center;color:#c0392b">🐛 Bắt Sâu Bệnh Cứu Nông Sản!</h2>
+      <div id="pest-review-badge" style="display:none;background:#fdebd0;color:#b95008;border:1px solid #e67e22;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:800;margin-bottom:6px">
+        ⚠️ ÔN TẬP TỪ TỪNG LÀM SAI TRONG HANG ĐỘNG / MINI-GAME!
+      </div>
       <p style="font-size:13px;margin:4px 0 10px">
-        Chọn đúng nghĩa tiếng Việt của từ vựng nông trại dưới đây để diệt sâu trên ô đất:
+        Chọn đúng nghĩa tiếng Việt của từ vựng dưới đây để diệt sâu (+25 EXP) hoặc dùng Thuốc Trừ Sâu:
       </p>
       <div id="pest-word-title" style="background:#281609;color:#f1c40f;font-size:26px;font-weight:900;letter-spacing:3px;padding:10px;border-radius:8px">
         TOMATO
       </div>
       <div class="quiz-options" id="pest-quiz-options"></div>
+      <div style="margin-top:12px">
+        <button type="button" class="rpg-action-btn gold" id="btn-use-pesticide" onclick="WordFarm25D.usePesticide()">
+          🧪 Xịt Thuốc Trừ Sâu Sinh Học
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL 3: ĐẤU TỪ VỰNG 2.5D WORD SLASH (US-13..US-14) -->
+  <!-- MODAL 3: ĐẤU TỪ VỰNG 2.5D WORD SLASH (QUÁI NHỎ + CHUYỂN NHANH SANG CLOZE / BOSS) -->
   <div class="modal-backdrop" id="modal-combat">
-    <div class="rpg-modal" style="max-width:540px;text-align:center">
+    <div class="rpg-modal" style="max-width:560px;text-align:center">
       <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
       <h2 id="combat-mon-title" style="justify-content:center">⚔️ Đấu Từ Vựng 2.5D</h2>
       <div id="combat-word-clue" style="background:#f3dfb6;border:2px solid #b89b67;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700">
         Gợi ý từ vựng
       </div>
-      <div style="margin-top:8px">
-        <button class="rpg-action-btn" onclick="WordFarm25D.speakCurrentChallenge()">🔊 Nghe Phát Âm Chuẩn (US-20)</button>
+      <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="rpg-action-btn" onclick="WordFarm25D.speakCurrentChallenge()">🔊 Nghe Phát Âm Chuẩn</button>
+        <button class="rpg-action-btn gold" onclick="WordFarm25D.switchCombatToMiniGame('cloze')">🥕 Đổi Sang Điền Khuyết</button>
+        <button class="rpg-action-btn" style="background:#b95008" onclick="WordFarm25D.switchCombatToMiniGame('boss-search')">👑 Đấu Boss Nối Từ 10s</button>
       </div>
       <div class="word-slots" id="combat-word-slots"></div>
       <div class="letter-bank" id="combat-letter-bank"></div>
       <div style="font-size:11px;color:#6b5842;margin-top:12px">
-        Mẹo: Bạn có thể bấm phím <b>A–Z</b> trên bàn phím, <b>Backspace</b> hoặc click vào ô chữ để rút lại!
+        Mẹo: Gõ trực tiếp phím <b>A–Z</b>, <b>Backspace</b> hoặc click vào ô chữ để rút lại!
       </div>
     </div>
   </div>
@@ -176,6 +198,207 @@
     </div>
   </div>
 
+  <!-- MODAL 5: PHÒNG GIẢI ĐỐ 6 MINI-GAMES V15 & ĐẠI CHIẾN BOSS BÍ NGÔ 10S -->
+  <div class="modal-backdrop" id="modal-minigames">
+    <div class="rpg-modal minigame-hub-modal">
+      <button class="modal-close" onclick="WordFarm25D.closeModals()">✕</button>
+
+      <div class="mg-header-bar">
+        <div>
+          <h2>🎮 Game Lab Từ Vựng &amp; Đấu Boss v15</h2>
+          <div style="font-size:12px;color:#94a3b8">
+            Trọn bộ 6 Mini-Game giải đố chữ nông trại chơi thật 100% — Thắng nhận trực tiếp Vàng &amp; EXP!
+          </div>
+        </div>
+        <div class="mg-wallet-pills">
+          <span class="mg-wallet-pill">🪙 <b id="mg-hud-gold" style="color:#f1c40f">320</b> Vàng</span>
+          <span class="mg-wallet-pill">⭐ <span id="mg-hud-lv">Lv.1</span></span>
+          <span class="mg-wallet-pill">📖 Từ: <b id="mg-hud-words" style="color:#55efc4">0</b></span>
+        </div>
+      </div>
+
+      <!-- 6 Tabs -->
+      <div class="mg-tabs">
+        <button type="button" class="mg-tab-btn active" data-mg-tab="wordle" onclick="WordFarmMiniGames.switchTab('wordle')">
+          🍏 1. Wordle Farm (5 Chữ)
+        </button>
+        <button type="button" class="mg-tab-btn" data-mg-tab="cloze" onclick="WordFarmMiniGames.switchTab('cloze')">
+          🥕 2. Điền Khuyết Ngữ Cảnh
+        </button>
+        <button type="button" class="mg-tab-btn" data-mg-tab="speed" onclick="WordFarmMiniGames.switchTab('speed')">
+          ⚡ 3. Speed Scramble (30s)
+        </button>
+        <button type="button" class="mg-tab-btn" data-mg-tab="memory" onclick="WordFarmMiniGames.switchTab('memory')">
+          🎴 4. Lật Thẻ Ghép Cặp
+        </button>
+        <button type="button" class="mg-tab-btn" data-mg-tab="search" onclick="WordFarmMiniGames.switchTab('search')">
+          🔍 5. Săn Chữ Ma Trận (6×6)
+        </button>
+        <button type="button" class="mg-tab-btn boss-tab" data-mg-tab="boss-search" onclick="WordFarmMiniGames.switchTab('boss-search')">
+          👑 6. Đại Chiến Boss Bí Ngô (10s)
+        </button>
+      </div>
+
+      <!-- PANE 1: WORDLE FARM -->
+      <div class="mg-pane active" id="mg-pane-wordle">
+        <div class="mg-pane-header">
+          <h3>🍏 Wordle Farm: Đoán Từ Nông Sản 5 Chữ Cái</h3>
+          <p>
+            <b style="color:#2ecc71">Xanh lá</b> = Đúng chữ đúng chỗ •
+            <b style="color:#f1c40f">Vàng</b> = Có trong từ nhưng sai chỗ •
+            <b style="color:#94a3b8">Xám</b> = Không có (Thưởng +45 Vàng, +35 EXP)
+          </p>
+        </div>
+        <div id="mg-wordle-hint" style="text-align:center;font-size:12px;color:#ffeaa7;margin-bottom:6px"></div>
+        <div class="mg-wordle-board" id="mg-wordle-board"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0">
+          <button type="button" class="mg-btn gold" onclick="WordFarmMiniGames.toggleWordleHint()">💡 Xem / Ẩn Gợi Ý</button>
+          <button type="button" class="mg-btn" onclick="WordFarmMiniGames.speakWordle()">🔊 Nghe Phát Âm Bí Mật</button>
+          <button type="button" class="mg-btn muted" onclick="WordFarmMiniGames.resetWordle()">↺ Đổi Từ Mới</button>
+        </div>
+        <div id="mg-wordle-msg" style="text-align:center;font-size:12px;font-weight:800;min-height:18px"></div>
+        <div class="mg-wordle-kb" id="mg-wordle-kb"></div>
+      </div>
+
+      <!-- PANE 2: SENTENCE CLOZE -->
+      <div class="mg-pane" id="mg-pane-cloze">
+        <div class="mg-pane-header">
+          <h3>🥕 Điền Khuyết Ngữ Cảnh (Gameplay Quái Vừa)</h3>
+          <p>Đọc câu tiếng Anh và chọn từ vựng nông sản chính xác nhất cho chỗ trống [ _____ ] (+30 Vàng, +25 EXP).</p>
+        </div>
+        <div class="mg-cloze-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800;color:#f1c40f">
+            <span id="mg-cloze-streak">🔥 Chuỗi đúng liên tiếp: x0</span>
+            <button type="button" class="mg-btn" style="padding:4px 10px;font-size:11px" onclick="WordFarmMiniGames.speakCloze()">🔊 Nghe Phát Âm</button>
+          </div>
+          <div class="mg-cloze-sentence" id="mg-cloze-sentence"></div>
+          <div class="mg-cloze-vi" id="mg-cloze-vi"></div>
+          <div class="mg-cloze-opts" id="mg-cloze-opts"></div>
+          <div id="mg-cloze-feedback" style="margin-top:12px;font-size:13px;font-weight:800;min-height:20px"></div>
+          <button type="button" class="mg-btn gold" id="mg-cloze-next" style="display:none;margin-top:10px" onclick="WordFarmMiniGames.nextCloze()">
+            Câu Tiếp Theo ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- PANE 3: SPEED SCRAMBLE 30S -->
+      <div class="mg-pane" id="mg-pane-speed">
+        <div class="mg-pane-header">
+          <h3>⚡ Speed Scramble: Đảo Chữ Tốc Biến 30 Giây</h3>
+          <p>Giải càng nhiều từ đảo chữ càng tốt trước khi đồng hồ về 0! Mỗi từ đúng được +100 Điểm &amp; +3 Giây.</p>
+        </div>
+        <div class="mg-speed-box">
+          <div class="mg-speed-hud">
+            <span>⏱️ Đồng hồ: <b id="mg-speed-timer" style="color:#ff4757;font-size:18px">30s</b></span>
+            <span>🏆 Điểm: <b id="mg-speed-score" style="color:#55efc4">0</b></span>
+            <span>⭐ Kỷ lục: <b id="mg-speed-best" style="color:#f1c40f">0</b></span>
+          </div>
+          <div class="mg-speed-letters" id="mg-speed-scrambled">A - P - P - L - E</div>
+          <div id="mg-speed-hint" style="font-size:12px;color:#cbd5e1;margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <input type="text" class="mg-speed-input" id="mg-speed-input" placeholder="GÕ TỪ TIẾNG ANH..." autocomplete="off" />
+            <button type="button" class="mg-btn danger" onclick="WordFarmMiniGames.submitSpeed()">XÁC NHẬN</button>
+            <button type="button" class="mg-btn muted" onclick="WordFarmMiniGames.skipSpeedWord()">⏭️ Đổi Từ</button>
+            <button type="button" class="mg-btn" onclick="WordFarmMiniGames.speakSpeedWord()">🔊</button>
+          </div>
+          <div id="mg-speed-msg" style="margin-top:10px;font-size:12px;font-weight:800;min-height:18px"></div>
+          <button type="button" class="mg-btn gold" id="mg-speed-start-btn" style="margin-top:10px" onclick="WordFarmMiniGames.startSpeedRound()">
+            ⏱️ Bắt Đầu Đếm Ngược 30 Giây
+          </button>
+        </div>
+      </div>
+
+      <!-- PANE 4: MEMORY CARD FLIP -->
+      <div class="mg-pane" id="mg-pane-memory">
+        <div class="mg-pane-header">
+          <h3>🎴 Lật Thẻ Ghép Cặp (Từ Anh ↔ Nghĩa Việt &amp; Emoji)</h3>
+          <p>Lật tìm đủ 8 cặp từ vựng nông sản tương ứng (+60 Vàng &amp; +50 EXP khi hoàn thành).</p>
+        </div>
+        <div class="mg-mem-grid" id="mg-mem-grid"></div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap">
+          <span style="font-size:12px;color:#cbd5e1">
+            Số lượt lật: <b id="mg-mem-moves" style="color:#f1c40f">0</b> &nbsp;|&nbsp;
+            Đã ghép: <b id="mg-mem-pairs" style="color:#55efc4">0/8</b> cặp
+          </span>
+          <button type="button" class="mg-btn gold" onclick="WordFarmMiniGames.resetMemory()">↺ Tráo Bộ Thẻ Mới</button>
+        </div>
+        <div id="mg-mem-msg" style="text-align:center;margin-top:8px;font-size:12px;font-weight:800"></div>
+      </div>
+
+      <!-- PANE 5: MINI WORD SEARCH 6X6 -->
+      <div class="mg-pane" id="mg-pane-search">
+        <div class="mg-pane-header">
+          <h3>🔍 Săn Chữ Ma Trận Mini (6×6 Kéo Nối Từ)</h3>
+          <p>Nhấn giữ chuột hoặc ngón tay kéo nối 4 từ nông sản ẩn trong lưới 6×6 (+50 Vàng &amp; +40 EXP).</p>
+        </div>
+        <div class="mg-ws-layout">
+          <div class="mg-ws-board" id="mg-mini-ws-board"></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="mg-ws-wordlist" id="mg-mini-ws-list"></div>
+            <button type="button" class="mg-btn gold" onclick="WordFarmMiniGames.nextMiniSearch()">↺ Đổi Bảng 6×6 Khác</button>
+          </div>
+        </div>
+        <div id="mg-mini-ws-msg" style="text-align:center;margin-top:10px;font-size:12px;font-weight:800"></div>
+      </div>
+
+      <!-- PANE 6: BOSS PUMPKIN KING 8X8 WORD SEARCH & 10S RAGE TIMER -->
+      <div class="mg-pane" id="mg-pane-boss-search">
+        <div class="mg-boss-arena">
+          <div class="mg-boss-rage-row">
+            <span>⏱️ ĐỒNG HỒ NỘ KÍCH: <b id="mg-boss-10s-num" style="color:#ff4757;font-size:15px">10.0s</b> (Quá 10s Boss sẽ bổ nộ kích!)</span>
+            <span id="mg-boss-rage-status">⏸️ Sẵn sàng khiêu chiến</span>
+          </div>
+          <div class="mg-boss-rage-track">
+            <div class="mg-boss-rage-fill" id="mg-boss-10s-bar"></div>
+          </div>
+
+          <div class="mg-boss-fighters">
+            <div class="mg-fighter-box">
+              <div class="mg-fighter-avatar">
+                <img id="mg-boss-hero-img" src="./Model/south.png" alt="Hero" />
+              </div>
+              <div>
+                <div style="font-size:12px;font-weight:900;color:#55efc4">
+                  🧑‍🌾 Hiệp Sĩ Nông Trại (<span id="mg-boss-hero-hp-txt">8/8 HP</span>)
+                </div>
+                <div class="mg-hp-track"><div class="mg-hp-fill" id="mg-boss-hero-hp" style="width:100%"></div></div>
+                <div class="mg-food-hearts" id="mg-boss-hearts"></div>
+              </div>
+            </div>
+
+            <div style="font-size:22px;font-weight:900;color:#f1c40f">⚡ VS ⚡</div>
+
+            <div class="mg-fighter-box">
+              <div>
+                <div style="font-size:12px;font-weight:900;color:#ff9f43;text-align:right">
+                  👑 Thiên Vương Bí Ngô (<span id="mg-boss-mon-hp-txt">100%</span>)
+                </div>
+                <div class="mg-hp-track"><div class="mg-hp-fill boss" id="mg-boss-mon-hp" style="width:100%"></div></div>
+                <div style="font-size:10px;color:#cbd5e1;text-align:right;margin-top:3px">Thưởng hạ Boss: +120 🪙 &amp; +80 EXP</div>
+              </div>
+              <div class="mg-fighter-avatar" style="border-color:#e67e22">🎃</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mg-ws-layout">
+          <div class="mg-ws-board" id="mg-boss-ws-board"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;max-width:240px">
+            <div style="font-size:12px;font-weight:800;color:#f1c40f">🎯 KÉO NỐI 4 TỪ NÔNG SẢN ẨN:</div>
+            <div class="mg-ws-wordlist" id="mg-boss-ws-list"></div>
+            <button type="button" class="mg-btn" id="mg-boss-start-btn" style="margin-top:4px;font-size:13px" onclick="WordFarmMiniGames.toggleBossStart()">
+              ⚔️ BẮT ĐẦU KHIÊU CHIẾN
+            </button>
+            <button type="button" class="mg-btn danger" onclick="WordFarmMiniGames.resetBoss()">
+              ↺ Đổi Ma Trận Boss Khác
+            </button>
+          </div>
+        </div>
+        <div id="mg-boss-msg" style="text-align:center;margin-top:10px;font-size:13px;font-weight:800"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- THREE.JS (LOCAL OFFLINE BUNDLE + CDN FALLBACK) -->
   <script src="./world25d/vendor/three.min.js"></script>
   <script>
@@ -188,6 +411,7 @@
   <script src="./world25d/assets-fallback.js"></script>
   <script src="./world25d/textures.js"></script>
   <script src="./world25d/world-builder.js"></script>
+  <script src="./world25d/minigames.js"></script>
   <script src="./world25d/game-25d.js"></script>
 </body>
 </html>

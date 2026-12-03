@@ -631,6 +631,130 @@
   border-radius: 5px;
 }
 
+/* ---------- MiniGamesHubSection (6 v15 Mini-Games) ---------- */
+.minigames-sub {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.v15-showcase-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #212529;
+  color: var(--gold);
+  border: 1.5px solid var(--gold-dark);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 800;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.v15-showcase-link:hover {
+  background: var(--green-dark);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.minigame-portal-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s var(--ease-standard), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.minigame-portal-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--green);
+  box-shadow: var(--shadow-md);
+}
+
+.minigame-card-top {
+  height: 112px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.minigame-card-icon {
+  font-size: 2.5rem;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+.minigame-reward-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(241, 196, 15, 0.55);
+  color: var(--gold);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.minigame-mode-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.minigame-card-body {
+  padding: 15px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 7px;
+}
+
+.minigame-card-body h3 {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.minigame-card-body p {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.minigame-play-btn {
+  margin-top: 6px;
+  width: 100%;
+  background: #1a241e;
+  color: var(--gold);
+  border: 1.5px solid var(--gold-dark);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.minigame-play-btn:hover {
+  background: var(--green-dark);
+  border-color: var(--green);
+  color: #fff;
+}
+
 /* ---------- FeaturedSystemsGrid (4-column .featured-card) ---------- */
 .featured-card {
   background: var(--bg-card);
