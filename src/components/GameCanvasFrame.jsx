@@ -54,6 +54,9 @@ export default function GameCanvasFrame({
   }, [isPlaying, iframeRef]);
 
   const handleExitGame = async () => {
+    try {
+      iframeRef.current?.contentWindow?.WordFarm25D?.dispose?.();
+    } catch (_) {}
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       try {
         await document.exitFullscreen?.();
@@ -63,6 +66,9 @@ export default function GameCanvasFrame({
   };
 
   const handleReloadGame = () => {
+    try {
+      iframeRef.current?.contentWindow?.WordFarm25D?.dispose?.();
+    } catch (_) {}
     setReloadKey((k) => k + 1);
   };
 

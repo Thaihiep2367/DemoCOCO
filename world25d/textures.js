@@ -23,6 +23,17 @@
     return tex;
   }
 
+  function canvasToPixelTexture(canvas, repeatX, repeatY) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = new Uint8Array(imgData.data.buffer.slice(0));
+    const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.flipY = true;
+    return configurePixelTexture(tex, repeatX, repeatY);
+  }
+
   function loadSingleImage(url) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -378,8 +389,8 @@
       ctx.fillRect(9, 25, 4, 1);
     });
 
-    // 9. Foliage Pixel Texture (24x24)
-    const foliageCanvas = makePixelCanvas(24, 24, (ctx, w, h) => {
+    // 9. Foliage Pixel Texture (32x32 Power-of-Two for WebGL RepeatWrapping)
+    const foliageCanvas = makePixelCanvas(32, 32, (ctx, w, h) => {
       const cols = ['#2d6a2e', '#388039', '#459946', '#245725', '#52ad53'];
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -390,17 +401,17 @@
     });
 
     return {
-      grass: configurePixelTexture(new THREE.CanvasTexture(grassCanvas), 26, 26),
-      grassSmall: configurePixelTexture(new THREE.CanvasTexture(grassCanvas), 4, 4),
-      dirtPath: configurePixelTexture(new THREE.CanvasTexture(pathCanvas), 8, 8),
-      soilDry: configurePixelTexture(new THREE.CanvasTexture(soilDryCanvas), 1, 1),
-      soilPest: configurePixelTexture(new THREE.CanvasTexture(soilPestCanvas), 1, 1),
-      wood: configurePixelTexture(new THREE.CanvasTexture(woodCanvas), 2, 2),
-      roof: configurePixelTexture(new THREE.CanvasTexture(roofCanvas), 3, 2),
-      stone: configurePixelTexture(new THREE.CanvasTexture(stoneCanvas), 3, 3),
-      awning: configurePixelTexture(new THREE.CanvasTexture(awningCanvas), 2, 1),
-      water: configurePixelTexture(new THREE.CanvasTexture(waterCanvas), 4, 4),
-      foliage: configurePixelTexture(new THREE.CanvasTexture(foliageCanvas), 2, 2)
+      grass: canvasToPixelTexture(grassCanvas, 26, 26),
+      grassSmall: canvasToPixelTexture(grassCanvas, 4, 4),
+      dirtPath: canvasToPixelTexture(pathCanvas, 8, 8),
+      soilDry: canvasToPixelTexture(soilDryCanvas, 1, 1),
+      soilPest: canvasToPixelTexture(soilPestCanvas, 1, 1),
+      wood: canvasToPixelTexture(woodCanvas, 2, 2),
+      roof: canvasToPixelTexture(roofCanvas, 3, 2),
+      stone: canvasToPixelTexture(stoneCanvas, 3, 3),
+      awning: canvasToPixelTexture(awningCanvas, 2, 1),
+      water: canvasToPixelTexture(waterCanvas, 4, 4),
+      foliage: canvasToPixelTexture(foliageCanvas, 2, 2)
     };
   }
 
@@ -421,7 +432,7 @@
           }
         }
       });
-      return configurePixelTexture(new THREE.CanvasTexture(c));
+      return canvasToPixelTexture(c);
     }
 
     // Slime Chanh (Lemon Assassin Slime)

@@ -113,6 +113,8 @@
   ];
 
   let scene, camera, renderer;
+  let animFrameId = null;
+  let isDisposed = false;
   let hemiLight, sunLight, ambientLight;
   let raycaster, mouseNDC;
 
@@ -1750,15 +1752,35 @@
 
       let lastTime = performance.now();
       function animate(now) {
-        requestAnimationFrame(animate);
+        if (isDisposed) return;
+        animFrameId = requestAnimationFrame(animate);
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         updateSimulation(dt, now / 1000);
         renderer.render(scene, camera);
       }
-      requestAnimationFrame(animate);
+      animFrameId = requestAnimationFrame(animate);
+    },
+    dispose() {
+      isDisposed = true;
+      if (animFrameId !== null) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      if (renderer) {
+        try {
+          renderer.dispose();
+          const gl = renderer.getContext && renderer.getContext();
+          const loseExt = gl && gl.getExtension && gl.getExtension('WEBGL_lose_context');
+          if (loseExt) loseExt.loseContext();
+        } catch (_) {}
+      }
     }
   };
+
+  window.addEventListener('pagehide', () => {
+    window.WordFarm25D?.dispose?.();
+  });
 
   // Listen for React Portal postMessage commands (Spec Section 5.1)
   window.addEventListener('message', (event) => {
